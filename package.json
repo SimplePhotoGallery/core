@@ -21,6 +21,10 @@
   },
   "packageManager": "yarn@4.9.3",
   "resolutions": {
-    "tar@npm:^7.4.3": "8.0.4"
+    "tar@npm:^7.4.3": "8.0.4",
+    "@eslint/plugin-kit@npm:^0.2.7": "0.3.4",
+    "glob@npm:^10.2.2": "14.0.7",
+    "glob@npm:^10.3.10": "14.0.7",
+    "minimatch@npm:^9.0.4": "11.0.10"
   }
 }
