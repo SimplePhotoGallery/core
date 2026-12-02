@@ -41,10 +41,17 @@ export async function loadImageWithMetadata(source: ImageSource): Promise<ImageW
   return { image, metadata };
 }
 
+type ImageOutputFormat = keyof FormatEnum | 'avif' | 'jpg';
+
+function encodeImage(image: Sharp, format: ImageOutputFormat, options?: { quality?: number; effort?: number }): Sharp {
+  if (format === 'avif') return image.avif(options);
+  return image.toFormat(format === 'jpg' ? 'jpeg' : format, options);
+}
+
 /** Encoding options for generated thumbnails */
 export interface ImageEncodeOptions {
   /** Output format (defaults to 'avif') */
-  format?: keyof FormatEnum;
+  format?: ImageOutputFormat;
   /** Output quality (1-100); when omitted Sharp's per-format default is used */
   quality?: number;
   /** Encoder effort; higher is slower but smaller. Ignored for formats without an effort setting */
@@ -64,7 +71,7 @@ const WEBP_MAX_EFFORT = 6;
  * @returns Sharp format options object
  */
 function buildFormatOptions(
-  format: keyof FormatEnum,
+  format: ImageOutputFormat,
   quality?: number,
   effort?: number,
 ): { quality?: number; effort?: number } {
@@ -99,10 +106,8 @@ export async function resizeImage(
   const { format = 'avif', quality, effort } = options;
 
   // Resize the image without enlarging it
-  await image
-    .resize(width, height, { withoutEnlargement: true })
-    .toFormat(format, buildFormatOptions(format, quality, effort))
-    .toFile(outputPath);
+  const resized = image.resize(width, height, { withoutEnlargement: true });
+  await encodeImage(resized, format, buildFormatOptions(format, quality, effort)).toFile(outputPath);
 }
 
 /**
@@ -117,16 +122,14 @@ export async function cropAndResizeImage(
   outputPath: string,
   width: number,
   height: number,
-  format: keyof FormatEnum = 'avif',
+  format: ImageOutputFormat = 'avif',
 ): Promise<void> {
   // Apply resize with cover fit and without enlargement
-  await image
-    .resize(width, height, {
-      fit: 'cover',
-      withoutEnlargement: true,
-    })
-    .toFormat(format)
-    .toFile(outputPath);
+  const resized = image.resize(width, height, {
+    fit: 'cover',
+    withoutEnlargement: true,
+  });
+  await encodeImage(resized, format).toFile(outputPath);
 }
 
 /** Type for how thumbnail size should be applied */

@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "marked": "^16.0.0",
-    "zod": "^4.0.14"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "blurhash": "^2.0.5",
