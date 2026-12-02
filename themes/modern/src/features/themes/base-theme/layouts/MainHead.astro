@@ -35,6 +35,7 @@ const portraitPreloadType = portraitAvifSrcset ? 'image/avif' : 'image/jpeg';
 const landscapePreloadSrcset = landscapeAvifSrcset || landscapeJpgSrcset;
 const landscapePreloadType = landscapeAvifSrcset ? 'image/avif' : 'image/jpeg';
 
+const ogUrl = metadata?.ogUrl || url;
 const metadataImageWidth = metadata?.imageWidth === undefined ? '1200' : String(metadata.imageWidth);
 const metadataImageHeight = metadata?.imageHeight === undefined ? '631' : String(metadata.imageHeight);
 ---
@@ -61,7 +62,7 @@ const metadataImageHeight = metadata?.imageHeight === undefined ? '631' : String
   <meta property="og:image:width" content={metadataImageWidth} />
   <meta property="og:image:height" content={metadataImageHeight} />
   {metadata?.ogType && <meta property="og:type" content={metadata.ogType} />}
-  {metadata?.ogUrl || (url && <meta property="og:url" content={metadata?.ogUrl || url} />)}
+  {ogUrl && <meta property="og:url" content={ogUrl} />}
   {metadata?.ogSiteName && <meta property="og:site_name" content={metadata.ogSiteName} />}
 
   {/* Twitter */}
