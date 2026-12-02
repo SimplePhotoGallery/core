@@ -56,7 +56,7 @@ This will:
 
 ## Installation Requirements
 
-- **Node.js 20+** - [Download here](https://nodejs.org/)
+- **Node.js 22.23.5+** - [Download here](https://nodejs.org/)
 - **FFmpeg** (for video support) - Install via:
   - macOS: `brew install ffmpeg`
   - Ubuntu/Debian: `sudo apt install ffmpeg`
