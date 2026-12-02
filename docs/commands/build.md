@@ -25,6 +25,7 @@ If you have created the gallery in a different folder from the photos folder, th
 | `--thumbnail-edge <mode>`     | Override size mode: auto, width, or height     | From config hierarchy                |
 | `--no-scan`                   | Do not scan for new photos                     | `true`                               |
 | `--prune`                     | Remove missing source files from gallery.json  | `false`                              |
+| `--web-videos`                | Create web-friendly MP4 playback copies        | `false`                              |
 | `--no-thumbnails`             | Skip creating thumbnails                       | `true`                               |
 | `-y, --yes`                   | Confirm build prompts for non-interactive runs | `false`                              |
 | `-v, --verbose`               | Show detailed output                           |                                      |
@@ -70,6 +71,14 @@ spg build --theme ./themes/my-local-theme
 # Build with custom thumbnail settings (overrides gallery.json and theme)
 spg build --thumbnail-size 400 --thumbnail-edge height
 ```
+
+## Web-friendly videos
+
+Run `spg build --web-videos` to enable conversion for that build. It requires FFmpeg with the libx264 and AAC encoders and ffprobe. A regular `spg build` uses the original video or any sources you configured in `gallery.json`.
+
+The CLI uses a local MP4 directly when it contains H.264 video in 8-bit 4:2:0, has AAC audio or no audio, fits within 1920 × 1080 (1080 × 1920 for portrait), and is at most 8 Mbit/s. Other local videos get one H.264 MP4 with AAC when audio is present. The copy preserves orientation, fits within the same bounds, and places playback metadata at the start of the file for streaming. Large clips can take several minutes.
+
+Publish the generated `gallery/videos/` directory alongside the HTML. Repeated flagged builds reuse completed copies for unchanged inputs. The build supplies the generated URLs to the theme and leaves your originals and configured source lists intact. Videos with explicit `videoSources` take precedence, and remote-only originals are skipped. Run `spg clean` to clear generated files, including cached encodes.
 
 ## Custom Themes
 
