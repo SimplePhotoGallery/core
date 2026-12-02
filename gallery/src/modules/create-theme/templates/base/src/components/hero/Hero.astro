@@ -8,41 +8,42 @@ interface Props {
 }
 
 const { hero } = Astro.props;
+const hasHeroImage = Boolean(hero.headerPhotoPath) || Object.values(hero.srcsets).some(Boolean);
 ---
 
 <section class="hero">
   <div class="hero__bg-wrapper">
     {hero.headerImageBlurHash && <canvas data-blur-hash={hero.headerImageBlurHash} width={32} height={32} />}
-    <picture class="hero__bg" id="hero-bg-picture">
-      {/* Portrait */}
-      {
-        hero.srcsets.portraitAvif && (
-          <source
-            type="image/avif"
-            media="(max-aspect-ratio: 3/4)"
-            srcset={hero.srcsets.portraitAvif}
-            sizes="(max-aspect-ratio: 3/4) 160vw, 100vw"
-          />
-        )
-      }
-      {
-        hero.srcsets.portraitJpg && (
-          <source
-            type="image/jpeg"
-            media="(max-aspect-ratio: 3/4)"
-            srcset={hero.srcsets.portraitJpg}
-            sizes="(max-aspect-ratio: 3/4) 160vw, 100vw"
-          />
-        )
-      }
+    {
+      hasHeroImage && (
+        <picture class="hero__bg" id="hero-bg-picture">
+          {/* Portrait */}
+          {hero.srcsets.portraitAvif && (
+            <source
+              type="image/avif"
+              media="(max-aspect-ratio: 3/4)"
+              srcset={hero.srcsets.portraitAvif}
+              sizes="(max-aspect-ratio: 3/4) 160vw, 100vw"
+            />
+          )}
+          {hero.srcsets.portraitJpg && (
+            <source
+              type="image/jpeg"
+              media="(max-aspect-ratio: 3/4)"
+              srcset={hero.srcsets.portraitJpg}
+              sizes="(max-aspect-ratio: 3/4) 160vw, 100vw"
+            />
+          )}
 
-      {/* Landscape */}
-      {hero.srcsets.landscapeAvif && <source type="image/avif" srcset={hero.srcsets.landscapeAvif} sizes="100vw" />}
-      {hero.srcsets.landscapeJpg && <source type="image/jpeg" srcset={hero.srcsets.landscapeJpg} sizes="100vw" />}
+          {/* Landscape */}
+          {hero.srcsets.landscapeAvif && <source type="image/avif" srcset={hero.srcsets.landscapeAvif} sizes="100vw" />}
+          {hero.srcsets.landscapeJpg && <source type="image/jpeg" srcset={hero.srcsets.landscapeJpg} sizes="100vw" />}
 
-      {/* Fallback */}
-      <img src={hero.headerPhotoPath} class="hero__bg-img" />
-    </picture>
+          {/* Fallback */}
+          <img src={hero.headerPhotoPath || undefined} class="hero__bg-img" />
+        </picture>
+      )
+    }
     <script>
       import { initHeroImageFallback } from '@simple-photo-gallery/common/client';
 

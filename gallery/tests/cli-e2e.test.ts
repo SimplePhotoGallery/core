@@ -261,6 +261,8 @@ describe('CLI e2e user workflows', () => {
     const outputDir = path.join(galleryDir, 'gallery', 'videos');
     runSourceCli(args, { cwd: galleryDir });
     expect(existsSync(outputDir)).toBe(false);
+    expect(readHtml(galleryDir)).not.toContain('id="hero-bg-picture"');
+    expect(readHtml(galleryDir)).not.toContain('imagesrcset=');
     expect(readHtml(galleryDir)).not.toContain('data-pswp-video-sources=');
 
     runSourceCli([...args, '--web-videos'], { cwd: galleryDir });
