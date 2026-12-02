@@ -82,6 +82,7 @@ Each item in the `images` array of a section represents a media file (image or v
 - `url` - A custom URL for the media file. If provided, this URL will be used directly as the source, regardless of the `mediaBaseUrl` setting or base path configuration. This is useful when you want to host specific images on different CDNs or use external URLs.
 - `alt` - A caption/description for the media (supports Markdown formatting)
 - `thumbnail` - Thumbnail metadata object with `path`, `pathRetina`, `width`, `height`, optional `blurHash`, and optional `baseUrl`
+- `videoSources` - Ordered lightbox video sources. Each entry has a `src` URL, a MIME `type`, and an optional `media` query. Relative URLs resolve from the gallery page. Place a source without a media query last for other viewport sizes. An omitted or empty list plays the original.
 - `srcset` - Responsive full-size image candidates used by themes for the lightbox, formatted like a standard image `srcset` value
 - `lastMediaTimestamp` - Timestamp metadata (automatically generated)
 
@@ -126,6 +127,21 @@ The final URL will always be `"https://special-cdn.example.com/custom-path/photo
   "width": 4000,
   "height": 3000,
   "srcset": "https://cdn.example.com/images/photo-001-1280.jpg 1280w, https://cdn.example.com/images/photo-001-1920.jpg 1920w"
+}
+```
+
+Example lightbox video with two pre-encoded sources:
+
+```json
+{
+  "type": "video",
+  "filename": "clip.mov",
+  "width": 1920,
+  "height": 1080,
+  "videoSources": [
+    { "src": "variants/clip-720.mp4", "type": "video/mp4", "media": "(max-width: 900px)" },
+    { "src": "variants/clip-1080.mp4", "type": "video/mp4" }
+  ]
 }
 ```
 

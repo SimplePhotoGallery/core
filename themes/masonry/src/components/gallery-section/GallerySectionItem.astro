@@ -19,6 +19,7 @@ const captionHtml = parsedCaption ? `<div class="image-caption markdown-content"
   href={image.imagePath}
   data-pswp-src={image.imagePath}
   data-pswp-srcset={image.srcset}
+  data-pswp-video-sources={image.videoSources && JSON.stringify(image.videoSources)}
   data-pswp-width={image.width}
   data-pswp-height={image.height}
   data-pswp-type={image.type}

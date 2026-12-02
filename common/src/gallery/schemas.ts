@@ -10,6 +10,14 @@ export const ThumbnailSchema = z.looseObject({
   blurHash: z.string().optional(),
 });
 
+const VideoSourcesSchema = z.array(
+  z.object({
+    src: z.string().min(1),
+    type: z.string().min(1),
+    media: z.string().optional(),
+  }),
+);
+
 /** Zod schema for media file metadata including type, dimensions, and thumbnail info */
 export const MediaFileSchema = z.looseObject({
   type: z.enum(['image', 'video']),
@@ -20,6 +28,7 @@ export const MediaFileSchema = z.looseObject({
   height: z.number(),
   thumbnail: ThumbnailSchema.optional(),
   srcset: z.string().optional(),
+  videoSources: VideoSourcesSchema.optional(),
   lastMediaTimestamp: z.string().optional(),
 });
 
@@ -35,6 +44,7 @@ export const MediaFileDeprecatedSchema = z.looseObject({
   height: z.number(),
   thumbnail: ThumbnailSchema.optional(),
   srcset: z.string().optional(),
+  videoSources: VideoSourcesSchema.optional(),
   lastMediaTimestamp: z.string().optional(),
 });
 

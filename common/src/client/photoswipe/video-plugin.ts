@@ -217,6 +217,9 @@ class VideoContentSetup {
         const sourceEl = document.createElement('source');
         sourceEl.src = source.src;
         sourceEl.type = source.type;
+        if (source.media) {
+          sourceEl.media = source.media;
+        }
         content.element.append(sourceEl);
       }
     } else if (content.data.videoSrc) {

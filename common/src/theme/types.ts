@@ -1,4 +1,4 @@
-import type { GalleryMetadata, HeaderImageVariants } from '../gallery';
+import type { GalleryMetadata, HeaderImageVariants, MediaFile } from '../gallery';
 import type { ResolvedThumbnailConfig } from './config';
 
 /** Resolved hero data with all paths computed and markdown parsed */
@@ -31,6 +31,7 @@ export interface ResolvedImage {
   thumbnailPath: string;
   thumbnailSrcSet?: string;
   srcset?: string;
+  videoSources?: MediaFile['videoSources'];
   thumbnailWidth?: number;
   thumbnailHeight?: number;
   blurHash?: string;
