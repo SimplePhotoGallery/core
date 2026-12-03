@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -13,6 +14,7 @@ import {
   createOptimizedHeaderImage,
   hasOldHeaderImages,
 } from './utils';
+import { prepareWebVideos } from './web-videos';
 
 import { buildCliThumbnailConfig, findGalleries } from '../../utils';
 import { parseGalleryJson, writeGalleryJsonAtomic } from '../../utils/gallery';
@@ -245,6 +247,7 @@ async function buildGallery(
   thumbsBaseUrl?: string,
   cliThumbnailConfig?: ThumbnailConfig,
   cliTheme?: string,
+  webVideos = false,
 ): Promise<void> {
   ui.start(`Building gallery ${galleryDir}`);
 
@@ -400,11 +403,22 @@ async function buildGallery(
 
   // Build the template
   ui.debug('Building gallery from template');
+  let buildConfigPath = galleryJsonPath;
   try {
-    runAstroBuild(templateDir, galleryJsonPath, path.join(galleryDir, 'gallery'), ui);
+    if (webVideos) {
+      // Thumbnail generation can update gallery.json, so use its latest contents.
+      const buildData = parseGalleryJson(galleryJsonPath, ui);
+      if (await prepareWebVideos(buildData, galleryDir, ui)) {
+        buildConfigPath = path.join(path.dirname(galleryJsonPath), `.web-videos-${randomUUID()}.json`);
+        fs.writeFileSync(buildConfigPath, JSON.stringify(buildData));
+      }
+    }
+    runAstroBuild(templateDir, buildConfigPath, path.join(galleryDir, 'gallery'), ui);
   } catch (error) {
     ui.error(`Build failed for ${galleryDir}`);
     throw error;
+  } finally {
+    if (buildConfigPath !== galleryJsonPath) fs.rmSync(buildConfigPath, { force: true });
   }
 
   // Copy the build output to the output directory
@@ -522,6 +536,7 @@ export async function build(options: BuildOptions, ui: ConsolaInstance): Promise
         thumbsBaseUrl,
         cliThumbnailConfig,
         options.theme,
+        options.webVideos,
       );
 
       ++totalGalleries;

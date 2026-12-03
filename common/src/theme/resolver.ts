@@ -95,11 +95,11 @@ async function resolveHero(gallery: GalleryData): Promise<ResolvedHero> {
   const parsedDescription = description ? await renderMarkdown(description) : '';
   const imgBasename = headerImage ? path.basename(headerImage, path.extname(headerImage)) : 'header';
   const thumbnailBasePath = thumbsBaseUrl || 'gallery/images';
-  const headerPhotoPath = getPhotoPath(headerImage || '', mediaBaseUrl);
+  const headerPhotoPath = headerImage ? getPhotoPath(headerImage, mediaBaseUrl) : '';
 
   // Determine which sources to show based on headerImageVariants
   // If headerImageVariants is not set, use all generated paths (default behavior)
-  const useDefaultPaths = !headerImageVariants;
+  const useDefaultPaths = Boolean(headerImage) && !headerImageVariants;
 
   const srcsets = {
     portraitAvif: buildHeroSrcset(

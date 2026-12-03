@@ -158,7 +158,7 @@ async function createGalleryJson(
   let galleryData = {
     title: 'My Gallery',
     description: 'My gallery with fantastic photos.',
-    headerImage: mediaFiles[0]?.filename || '',
+    headerImage: mediaFiles.find((file) => file.type === 'image')?.filename || '',
     mediaBasePath: mediaBasePath,
     metadata: {},
     // Include theme if provided via CLI
@@ -180,7 +180,7 @@ async function createGalleryJson(
   if (!useDefaultSettings) {
     const userSettings = await getGallerySettingsFromUser(
       path.basename(path.join(galleryDir, '..')),
-      path.basename(mediaFiles[0]?.filename || ''),
+      galleryData.headerImage,
       ui,
     );
 
@@ -332,7 +332,7 @@ async function processDirectory(
     const dirName = path.basename(scanPath);
     result.subGallery = {
       title: capitalizeTitle(dirName),
-      headerImage: mediaFiles[0]?.filename || '',
+      headerImage: mediaFiles.find((file) => file.type === 'image')?.filename || '',
       path: `../${dirName}`,
     };
   }

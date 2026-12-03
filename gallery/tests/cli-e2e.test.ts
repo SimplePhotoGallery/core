@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -253,6 +254,65 @@ describe('CLI e2e user workflows', () => {
     expect(existsSync(path.join(galleryDir, 'index.html'))).toBe(false);
     expect(existsSync(path.join(galleryDir, 'gallery', 'images'))).toBe(false);
     expect(existsSync(path.join(galleryDir, 'gallery', 'gallery.json'))).toBe(true);
+  });
+
+  const hasVideoTools = ['ffmpeg', 'ffprobe'].every((tool) => spawnSync(tool, ['-version']).status === 0);
+  (hasVideoTools ? test : test.skip)('converts videos only for flagged builds and reuses finished encodes', () => {
+    const galleryDir = makeTempDir('web-videos');
+    const original = path.join(galleryDir, 'portrait.avi');
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=size=128x256:rate=5',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440',
+      '-t',
+      '0.4',
+      '-c:v',
+      'mpeg4',
+      '-c:a',
+      'pcm_s16le',
+      original,
+    ]);
+    const originalBytes = readFileSync(original);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+    const args = ['build', '--theme', modernThemePath];
+    const outputDir = path.join(galleryDir, 'gallery', 'videos');
+    runSourceCli(args, { cwd: galleryDir });
+    expect(existsSync(outputDir)).toBe(false);
+    expect(readHtml(galleryDir)).not.toContain('id="hero-bg-picture"');
+    expect(readHtml(galleryDir)).not.toContain('imagesrcset=');
+    expect(readHtml(galleryDir)).not.toContain('data-pswp-video-sources=');
+
+    runSourceCli([...args, '--web-videos'], { cwd: galleryDir });
+    const [name] = readdirSync(outputDir);
+    const output = path.join(outputDir, name);
+    expect(readHtml(galleryDir)).toContain(`gallery/videos/${name}`);
+    const probe = JSON.parse(
+      execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', output], { encoding: 'utf8' }),
+    );
+    expect(probe.streams).toEqual([
+      expect.objectContaining({ codec_name: 'h264', pix_fmt: 'yuv420p', width: 128, height: 256 }),
+      expect.objectContaining({ codec_name: 'aac' }),
+    ]);
+    const bytes = readFileSync(output);
+    expect(bytes.indexOf('moov')).toBeGreaterThan(0);
+    expect(bytes.indexOf('moov')).toBeLessThan(bytes.indexOf('mdat'));
+    expect(readFileSync(original)).toEqual(originalBytes);
+
+    const modified = statSync(output).mtimeMs;
+    copyFileSync(output, path.join(galleryDir, 'already-compatible.mp4'));
+    runSourceCli([...args, '--web-videos'], { cwd: galleryDir });
+    expect(readdirSync(outputDir)).toEqual([name]);
+    expect(statSync(output).mtimeMs).toBe(modified);
+    expect(readGalleryData(galleryDir).sections[0].images.filter((image) => image.type === 'video')).toHaveLength(2);
+    runSourceCli(args, { cwd: galleryDir });
+    expect(readHtml(galleryDir)).not.toContain('data-pswp-video-sources=');
   });
 
   test('renders media and thumbnail CDN URLs in generated HTML', () => {
