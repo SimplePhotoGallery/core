@@ -8,6 +8,7 @@ import process from 'node:process';
 import { joinUrl, toUrlPath } from '@simple-photo-gallery/common/theme';
 import { LogLevels, type ConsolaInstance } from 'consola';
 
+import { resolveTargetSectionIndex } from './sections';
 import {
   cleanupOldHeaderImages,
   createGallerySocialMediaCardImage,
@@ -79,7 +80,9 @@ function removeThumbnailFiles(mediaFile: MediaFile, galleryDir: string, ui: Cons
  * @param galleryDir - Directory containing the gallery
  * @param galleryJsonPath - Path to the gallery.json file
  * @param galleryData - Current gallery data
+ * @param prune - Whether to remove entries whose source files are missing
  * @param ui - ConsolaInstance for logging
+ * @param section - Optional section title or 1-based number that receives the new files (default: last section)
  * @returns Updated gallery data with new files appended
  */
 async function scanAndAppendNewFiles(
@@ -87,6 +90,7 @@ async function scanAndAppendNewFiles(
   galleryData: GalleryData,
   prune: boolean,
   ui: ConsolaInstance,
+  section?: string,
 ): Promise<ScanAndAppendResult> {
   let dirty = false;
 
@@ -116,24 +120,37 @@ async function scanAndAppendNewFiles(
     section.images.filter((image) => !image.url && !scannedFilenames.has(image.filename)),
   );
 
-  // If there are new files, append them to the last section
+  // If there are new files, append them to the requested section or the last section
   if (newMediaFiles.length > 0) {
     ui.info(`Found ${newMediaFiles.length} new media ${newMediaFiles.length === 1 ? 'file' : 'files'}`);
 
-    // Get the last section (or create one if no sections exist)
-    if (galleryData.sections.length === 0) {
-      galleryData.sections.push({ images: [] });
+    let targetSectionIndex: number;
+    if (section === undefined) {
+      // Use the last section (or create one if no sections exist)
+      if (galleryData.sections.length === 0) {
+        galleryData.sections.push({ images: [] });
+      }
+
+      targetSectionIndex = galleryData.sections.length - 1;
+    } else {
+      // Resolve before changing anything so an unknown or ambiguous section leaves gallery.json untouched
+      targetSectionIndex = resolveTargetSectionIndex(galleryData.sections, section);
     }
 
-    const lastSectionIndex = galleryData.sections.length - 1;
-    const lastSection = galleryData.sections[lastSectionIndex];
+    const targetSection = galleryData.sections[targetSectionIndex];
 
-    // Append new files to the last section
-    lastSection.images.push(...newMediaFiles);
+    // Append new files to the target section
+    targetSection.images.push(...newMediaFiles);
 
     dirty = true;
 
-    ui.success(`Added ${newMediaFiles.length} new ${newMediaFiles.length === 1 ? 'file' : 'files'} to gallery.json`);
+    const sectionLabel =
+      section === undefined
+        ? ''
+        : ` in section ${targetSectionIndex + 1}${targetSection.title?.trim() ? ` ("${targetSection.title.trim()}")` : ''}`;
+    ui.success(
+      `Added ${newMediaFiles.length} new ${newMediaFiles.length === 1 ? 'file' : 'files'} to gallery.json${sectionLabel}`,
+    );
   } else {
     ui.debug('No new media files found');
   }
@@ -234,6 +251,8 @@ function runAstroBuild(templateDir: string, galleryJsonPath: string, outputDir: 
  * @param thumbsBaseUrl - Optional base URL for hosting thumbnails
  * @param cliThumbnailConfig - Optional CLI overrides for thumbnail configuration
  * @param cliTheme - Optional CLI theme identifier to save to gallery.json
+ * @param webVideos - Whether to create web-friendly video copies for this build
+ * @param section - Optional section title or 1-based number that receives newly scanned files
  */
 async function buildGallery(
   galleryDir: string,
@@ -248,6 +267,7 @@ async function buildGallery(
   cliThumbnailConfig?: ThumbnailConfig,
   cliTheme?: string,
   webVideos = false,
+  section?: string,
 ): Promise<void> {
   ui.start(`Building gallery ${galleryDir}`);
 
@@ -267,7 +287,7 @@ async function buildGallery(
 
   // Scan for new media files and append them to the gallery.json
   if (scan) {
-    const scanResult = await scanAndAppendNewFiles(galleryDir, galleryData, prune, ui);
+    const scanResult = await scanAndAppendNewFiles(galleryDir, galleryData, prune, ui, section);
     galleryData = scanResult.galleryData;
     dirty ||= scanResult.dirty;
   }
@@ -497,6 +517,10 @@ export async function resolveThemeDir(theme: string, ui: ConsolaInstance): Promi
 
 export async function build(options: BuildOptions, ui: ConsolaInstance): Promise<CommandResultSummary> {
   try {
+    if (options.section !== undefined && !options.scan) {
+      throw new Error('The --section option only applies to newly scanned files. Remove --no-scan to use it.');
+    }
+
     // Find all gallery directories
     const galleryDirs = findGalleries(options.gallery, options.recursive);
     if (galleryDirs.length === 0) {
@@ -537,6 +561,7 @@ export async function build(options: BuildOptions, ui: ConsolaInstance): Promise
         cliThumbnailConfig,
         options.theme,
         options.webVideos,
+        options.section,
       );
 
       ++totalGalleries;
