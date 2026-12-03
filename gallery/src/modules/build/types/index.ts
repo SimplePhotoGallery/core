@@ -10,6 +10,8 @@ export interface BuildOptions {
   baseUrl?: string;
   /** Optional base URL where the thumbnails are hosted */
   thumbsBaseUrl?: string;
+  /** Optional shared URL where the built CSS and JS files are hosted */
+  assetsBaseUrl?: string;
   /** Scan for new photos */
   scan: boolean;
   /** Remove gallery entries for missing source files during scan */

@@ -238,6 +238,37 @@ describe('CLI e2e user workflows', () => {
     }
   });
 
+  test('loads the built CSS and JS from a shared assets URL', () => {
+    const galleryDir = makeTempDir('assets-base-url');
+    copySingleFixture(galleryDir);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+    const localAssets = [...readHtml(galleryDir).matchAll(/(?:src|href)="gallery\/assets\/([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(localAssets.length).toBeGreaterThan(0);
+
+    runSourceCli(
+      ['build', '--theme', modernThemePath, '--no-thumbnails', '--assets-base-url', 'https://cdn.example.com/spg/v2/'],
+      { cwd: galleryDir },
+    );
+
+    const html = readHtml(galleryDir);
+    expect(readGalleryData(galleryDir).assetsBaseUrl).toBe('https://cdn.example.com/spg/v2');
+    expect(html).not.toContain('gallery/assets/');
+    for (const asset of localAssets) {
+      expect(html).toContain(`"https://cdn.example.com/spg/v2/assets/${asset}"`);
+      expect(existsSync(path.join(galleryDir, 'gallery', 'assets', asset))).toBe(true);
+    }
+
+    const invalid = runSourceCli(['build', '--no-thumbnails', '--assets-base-url', '/shared'], {
+      cwd: galleryDir,
+      expectedStatus: 1,
+    });
+    expect(`${invalid.stdout}\n${invalid.stderr}`).toContain('must be an absolute http:// or https:// URL');
+  });
+
   test('uses current working directory defaults and short aliases across init, thumbnails, build, and clean', () => {
     const galleryDir = makeTempDir('cwd-defaults');
     copySingleFixture(galleryDir);
@@ -553,6 +584,7 @@ describe('CLI help, telemetry, and validation', () => {
     const buildHelp = runSourceCli(['build', '--help']).stdout;
     expect(buildHelp).toContain('--base-url');
     expect(buildHelp).toContain('--thumbs-base-url');
+    expect(buildHelp).toContain('--assets-base-url');
     expect(buildHelp).toContain('--no-thumbnails');
     expect(buildHelp).toContain('--no-scan');
     expect(buildHelp).toContain('--prune');

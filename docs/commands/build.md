@@ -20,6 +20,7 @@ If you have created the gallery in a different folder from the photos folder, th
 | `-r, --recursive`             | Build all galleries                            | `false`                              |
 | `-b, --base-url <url>`        | Base URL for external hosting                  | None                                 |
 | `-t, --thumbs-base-url <url>` | Base URL for external hosting of thumbnails    | None                                 |
+| `--assets-base-url <url>`     | Shared URL for the built CSS and JS files      | gallery.json or `gallery/assets/`    |
 | `--theme <package\|path>`     | Theme package name or local path               | gallery.json theme or `theme-modern` |
 | `--thumbnail-size <pixels>`   | Override thumbnail size in pixels              | From config hierarchy                |
 | `--thumbnail-edge <mode>`     | Override size mode: auto, width, or height     | From config hierarchy                |
@@ -49,6 +50,9 @@ spg build -b https://photos.example.com/
 
 # Build with external base URL for photos and thumbnails
 spg build -b https://photos.example.com/ -t https://photos.example.com/thumbnails
+
+# Load the theme CSS and JS from a shared location (saved to gallery.json)
+spg build -r --assets-base-url https://cdn.example.com/simple-photo-gallery
 
 # Build without scanning for new photos
 spg build --no-scan

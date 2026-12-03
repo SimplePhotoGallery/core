@@ -186,6 +186,7 @@ program
   .option('-r, --recursive', 'Scan subdirectories recursively', false)
   .option('-b, --base-url <url>', 'Base URL where the photos are hosted')
   .option('-t, --thumbs-base-url <url>', 'Base URL where the thumbnails are hosted')
+  .option('--assets-base-url <url>', 'Shared URL where the built CSS and JS files are hosted (saved to gallery.json)')
   .option('--web-videos', 'Convert local videos to web-friendly MP4 copies when needed', false)
   .option('--no-thumbnails', 'Skip creating thumbnails when building the gallery', true)
   .option('--no-scan', 'Do not scan for new photos when building the gallery', true)
