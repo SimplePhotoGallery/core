@@ -212,6 +212,7 @@ export async function resolveGalleryData(
     metadata: gallery.metadata,
     analyticsScript: gallery.analyticsScript,
     ctaBanner: gallery.ctaBanner,
+    backToTop: gallery.backToTop,
     hero,
     sections,
     subGalleries: resolvedSubGalleries,
@@ -219,5 +220,6 @@ export async function resolveGalleryData(
     thumbsBaseUrl,
     thumbnails,
     customStyles: gallery.customStyles,
+    stylesheetUrl: gallery.stylesheetUrl?.trim() || undefined,
   };
 }

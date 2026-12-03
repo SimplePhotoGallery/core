@@ -62,6 +62,8 @@ export interface ResolvedGalleryData {
   metadata: GalleryMetadata;
   analyticsScript?: string;
   ctaBanner?: boolean;
+  /** Whether to show the back-to-top link (on unless set to false in gallery.json). */
+  backToTop?: boolean;
   hero: ResolvedHero;
   sections: ResolvedSection[];
   subGalleries?: {
@@ -78,4 +80,9 @@ export interface ResolvedGalleryData {
   thumbnails?: ResolvedThumbnailConfig;
   /** Custom CSS variable overrides from gallery.json, passed through for theme injection. */
   customStyles?: Record<string, string>;
+  /**
+   * URL of an optional user stylesheet from gallery.json (absolute or relative to the gallery page).
+   * Themes should load it after their own styles so its rules can override the theme.
+   */
+  stylesheetUrl?: string;
 }

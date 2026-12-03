@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { loadGalleryData, loadThemeConfig, resolveGalleryData } from '@simple-photo-gallery/common/theme';
 
+import BackToTop from '@/components/back-to-top/BackToTop.astro';
 import CtaBanner from '@/components/cta/CtaBanner.astro';
 import Footer from '@/components/footer/Footer.astro';
 import GallerySection from '@/components/gallery-section/GallerySection.astro';
@@ -23,6 +24,7 @@ const themeConfig = loadThemeConfig(themePath);
 const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
+const showBackToTop = gallery.backToTop !== false;
 ---
 
 <script>
@@ -44,7 +46,9 @@ const showCtaBanner = gallery.ctaBanner === true;
   url={gallery.url}
   analyticsScript={gallery.analyticsScript}
   heroSrcsets={gallery.hero.srcsets}
-  thumbnails={gallery.thumbnails}>
+  thumbnails={gallery.thumbnails}
+  stylesheetUrl={gallery.stylesheetUrl}
+  backToTop={showBackToTop}>
   <Hero hero={gallery.hero} />
 
   {
@@ -57,5 +61,6 @@ const showCtaBanner = gallery.ctaBanner === true;
   {showCtaBanner && <CtaBanner />}
 
   <Footer />
+  {showBackToTop && <BackToTop />}
   <PhotoSwipe />
 </MainLayout>

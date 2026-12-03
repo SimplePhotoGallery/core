@@ -146,12 +146,15 @@ export const GalleryDataSchema = z.looseObject({
   metadata: GalleryMetadataSchema,
   mediaBaseUrl: z.string().optional(),
   thumbsBaseUrl: z.string().optional(),
+  assetsBaseUrl: z.string().optional(),
   analyticsScript: z.string().optional(),
   ctaBanner: z.boolean().optional(),
   sidecarCaptions: z.boolean().optional(),
   customStyles: z.record(z.string(), z.string()).optional(),
+  stylesheetUrl: z.string().optional(),
   sections: z.array(GallerySectionSchema),
   subGalleries: z.looseObject({ title: z.string(), galleries: z.array(SubGallerySchema) }),
+  backToTop: z.boolean().optional(),
 });
 
 /**

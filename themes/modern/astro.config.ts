@@ -8,13 +8,16 @@ if (!sourceGalleryPath) throw new Error('GALLERY_JSON_PATH environment variable 
 
 const outputDir = process.env.GALLERY_OUTPUT_DIR || sourceGalleryPath.replace('gallery.json', '');
 
+// Shared location of the built CSS and JS files (assetsBaseUrl in gallery.json). Defaults to the gallery's own folder.
+const assetsPrefix = process.env.GALLERY_ASSETS_BASE_URL || 'gallery';
+
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
   outDir: outputDir + '/_build',
   build: {
     assets: 'assets',
-    assetsPrefix: 'gallery',
+    assetsPrefix,
   },
   integrations: [relativeLinks(), preventEmptyContentFiles()],
   publicDir: 'public',

@@ -10,10 +10,14 @@ export interface BuildOptions {
   baseUrl?: string;
   /** Optional base URL where the thumbnails are hosted */
   thumbsBaseUrl?: string;
+  /** Optional shared URL where the built CSS and JS files are hosted */
+  assetsBaseUrl?: string;
   /** Scan for new photos */
   scan: boolean;
   /** Remove gallery entries for missing source files during scan */
   prune: boolean;
+  /** Section title or 1-based section number that receives newly scanned files (default: last section) */
+  section?: string;
   /** Convert local videos to web-friendly playback copies during this build */
   webVideos?: boolean;
   /** Create thumbnails */

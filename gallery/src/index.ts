@@ -187,10 +187,15 @@ program
   .option('-r, --recursive', 'Scan subdirectories recursively', false)
   .option('-b, --base-url <url>', 'Base URL where the photos are hosted')
   .option('-t, --thumbs-base-url <url>', 'Base URL where the thumbnails are hosted')
+  .option('--assets-base-url <url>', 'Shared URL where the built CSS and JS files are hosted (saved to gallery.json)')
   .option('--web-videos', 'Convert local videos to web-friendly MP4 copies when needed', false)
   .option('--no-thumbnails', 'Skip creating thumbnails when building the gallery', true)
   .option('--no-scan', 'Do not scan for new photos when building the gallery', true)
   .option('--prune', 'Remove gallery entries whose source files are missing when scanning', false)
+  .option(
+    '--section <title|number>',
+    'Add newly scanned files to this section (title or number starting at 1) instead of the last section',
+  )
   .option('-y, --yes', 'Answer yes to build confirmations, including copying photos from mediaBasePath', false)
   .option(
     '--theme <package|path>',
