@@ -15,6 +15,7 @@ import { getFileMtime } from './utils';
 
 import { buildCliThumbnailConfig, findGalleries, handleFileProcessingError } from '../../utils';
 import { generateBlurHash } from '../../utils/blurhash';
+import { applyMarkdownCaptions } from '../../utils/captions';
 import { mapWithConcurrency } from '../../utils/concurrency';
 import { getImageDescription } from '../../utils/descriptions';
 import { parseGalleryJson, writeGalleryJsonAtomic } from '../../utils/gallery';
@@ -445,6 +446,12 @@ export async function processGalleryThumbnails(
     } finally {
       process.removeListener('SIGINT', onSigint);
       process.removeListener('SIGTERM', onSigterm);
+    }
+
+    // Markdown captions win over EXIF and gallery.json captions. Apply them after processing so they also
+    // update media whose thumbnails were cached and override captions re-extracted from changed originals.
+    if (galleryData.markdownCaptions) {
+      applyMarkdownCaptions(galleryData, mediaBasePath, ui);
     }
 
     // Write the final gallery.json with all processed files

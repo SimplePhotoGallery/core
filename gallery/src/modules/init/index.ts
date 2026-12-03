@@ -111,6 +111,7 @@ interface InitConfigOptions {
   theme?: string;
   thumbnailSize?: number;
   thumbnailEdge?: 'auto' | 'width' | 'height';
+  markdownCaptions?: boolean;
 }
 
 /**
@@ -175,6 +176,7 @@ async function createGalleryJson(
       galleries: relativeSubGalleries,
     },
     ...(ctaBanner !== undefined && { ctaBanner }),
+    ...(configOptions.markdownCaptions && { markdownCaptions: true }),
   };
 
   if (!useDefaultSettings) {
@@ -355,6 +357,7 @@ export async function init(options: ScanOptions, ui: ConsolaInstance): Promise<C
       theme: options.theme,
       thumbnailSize: options.thumbnailSize,
       thumbnailEdge: options.thumbnailEdge,
+      markdownCaptions: options.markdownCaptions,
     };
 
     // Process the directory tree with the specified recursion setting

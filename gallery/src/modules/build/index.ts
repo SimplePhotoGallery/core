@@ -18,6 +18,7 @@ import {
 import { prepareWebVideos } from './web-videos';
 
 import { buildCliThumbnailConfig, findGalleries } from '../../utils';
+import { applyMarkdownCaptions } from '../../utils/captions';
 import { parseGalleryJson, writeGalleryJsonAtomic } from '../../utils/gallery';
 import { scanDirectory } from '../init';
 import { processGalleryThumbnails } from '../thumbnails';
@@ -339,6 +340,15 @@ async function buildGallery(
     const scanResult = await scanAndAppendNewFiles(galleryDir, galleryData, prune, ui, section);
     galleryData = scanResult.galleryData;
     dirty ||= scanResult.dirty;
+  }
+
+  // Thumbnail processing applies Markdown captions. Apply them here when it is skipped.
+  if (
+    !shouldCreateThumbnails &&
+    galleryData.markdownCaptions &&
+    applyMarkdownCaptions(galleryData, galleryData.mediaBasePath ?? galleryDir, ui) > 0
+  ) {
+    markDirty();
   }
 
   const socialMediaCardImagePath = path.join(galleryDir, 'gallery', 'images', 'social-media-card.jpg');

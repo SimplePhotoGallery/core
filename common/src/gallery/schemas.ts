@@ -150,6 +150,7 @@ export const GalleryDataSchema = z.looseObject({
   assetsBaseUrl: z.string().optional(),
   analyticsScript: z.string().optional(),
   ctaBanner: z.boolean().optional(),
+  markdownCaptions: z.boolean().optional(),
   customStyles: z.record(z.string(), z.string()).optional(),
   stylesheetUrl: z.string().optional(),
   sections: z.array(GallerySectionSchema),
