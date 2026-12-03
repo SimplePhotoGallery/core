@@ -122,6 +122,7 @@ export const GalleryMetadataSchema = z.looseObject({
   canonicalUrl: z.string().optional(),
   language: z.string().optional(),
   robots: z.string().optional(),
+  structuredData: z.boolean().optional(),
 });
 
 /** Zod schema for complete gallery data including metadata, sections, and sub-galleries */

@@ -2,7 +2,7 @@
 import MainHead from '@/features/themes/base-theme/layouts/MainHead.astro';
 
 import type { GalleryMetadata } from '@simple-photo-gallery/common';
-import type { ResolvedHero, ThumbnailConfig } from '@simple-photo-gallery/common/theme';
+import type { JsonLdObject, ResolvedHero, ThumbnailConfig } from '@simple-photo-gallery/common/theme';
 
 interface Props {
   title: string;
@@ -12,16 +12,24 @@ interface Props {
   analyticsScript?: string;
   heroSrcsets: ResolvedHero['srcsets'];
   thumbnails?: Required<ThumbnailConfig>;
+  structuredData?: JsonLdObject;
 }
 
-const { title, description, metadata, url, analyticsScript, heroSrcsets, thumbnails } = Astro.props;
+const { title, description, metadata, url, analyticsScript, heroSrcsets, thumbnails, structuredData } = Astro.props;
 
 const rowHeightMax = thumbnails?.size ?? 160;
 ---
 
 <!doctype html>
 <html lang={metadata?.language || 'en'}>
-  <MainHead title={title} description={description} metadata={metadata} url={url} heroSrcsets={heroSrcsets} />
+  <MainHead
+    title={title}
+    description={description}
+    metadata={metadata}
+    url={url}
+    heroSrcsets={heroSrcsets}
+    structuredData={structuredData}
+  />
   <body style={`--row-height-max: ${rowHeightMax}px`}>
     <slot />
 

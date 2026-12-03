@@ -38,5 +38,14 @@ export { loadGalleryData, loadThemeConfig } from './loader';
 export type { ResolveGalleryDataOptions } from './resolver';
 export { resolveGalleryData } from './resolver';
 
+// Structured data
+export type { JsonLdObject } from './structured-data';
+export {
+  buildImageGalleryStructuredData,
+  markdownToPlainText,
+  serializeJsonLd,
+  STRUCTURED_DATA_MAX_ITEMS,
+} from './structured-data';
+
 // Astro integration
 export { preventEmptyContentFiles } from './astro';

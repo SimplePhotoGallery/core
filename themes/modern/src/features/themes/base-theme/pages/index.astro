@@ -1,7 +1,12 @@
 ---
 import path from 'node:path';
 
-import { loadGalleryData, loadThemeConfig, resolveGalleryData } from '@simple-photo-gallery/common/theme';
+import {
+  buildImageGalleryStructuredData,
+  loadGalleryData,
+  loadThemeConfig,
+  resolveGalleryData,
+} from '@simple-photo-gallery/common/theme';
 
 import CtaBanner from '@/features/themes/base-theme/components/cta/CtaBanner.astro';
 import Footer from '@/features/themes/base-theme/components/footer/Footer.astro';
@@ -23,6 +28,9 @@ const themeConfig = loadThemeConfig(themePath);
 const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
+
+// schema.org ImageGallery structured data (omitted when metadata.structuredData is false)
+const structuredData = await buildImageGalleryStructuredData(gallery);
 ---
 
 <script>
@@ -44,7 +52,8 @@ const showCtaBanner = gallery.ctaBanner === true;
   url={gallery.url}
   analyticsScript={gallery.analyticsScript}
   heroSrcsets={gallery.hero.srcsets}
-  thumbnails={gallery.thumbnails}>
+  thumbnails={gallery.thumbnails}
+  structuredData={structuredData}>
   <Hero hero={gallery.hero} />
 
   {

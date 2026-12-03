@@ -1,6 +1,8 @@
 ---
+import { serializeJsonLd } from '@simple-photo-gallery/common/theme';
+
 import type { GalleryMetadata } from '@simple-photo-gallery/common';
-import type { ResolvedHero } from '@simple-photo-gallery/common/theme';
+import type { JsonLdObject, ResolvedHero } from '@simple-photo-gallery/common/theme';
 
 interface Props {
   title: string;
@@ -8,9 +10,10 @@ interface Props {
   url?: string;
   metadata?: GalleryMetadata;
   heroSrcsets: ResolvedHero['srcsets'];
+  structuredData?: JsonLdObject;
 }
 
-const { title, description, url, metadata, heroSrcsets } = Astro.props;
+const { title, description, url, metadata, heroSrcsets, structuredData } = Astro.props;
 
 // Use pre-computed srcsets from the resolver
 const portraitAvifSrcset = heroSrcsets.portraitAvif;
@@ -72,6 +75,9 @@ const ogUrl = metadata?.ogUrl || url;
   <meta name="twitter:image:height" content={String(metadata?.imageHeight) || '631'} />
   {metadata?.twitterSite && <meta name="twitter:site" content={metadata.twitterSite} />}
   {metadata?.twitterCreator && <meta name="twitter:creator" content={metadata.twitterCreator} />}
+
+  {/* Structured data (schema.org ImageGallery), serialized so it cannot break out of the script element */}
+  {structuredData && <script type="application/ld+json" is:inline set:html={serializeJsonLd(structuredData)} />}
 
   <script is:inline>
     (function () {
