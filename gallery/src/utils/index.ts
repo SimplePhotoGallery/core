@@ -60,10 +60,7 @@ export function shouldSkipDirectory(directoryName: string): boolean {
  */
 export function handleFileProcessingError(error: unknown, filename: string, ui: ConsolaInstance): void {
   if (error instanceof Error && (error.message.includes('ffprobe') || error.message.includes('ffmpeg'))) {
-    // Handle ffmpeg error
-    ui.warn(
-      `Error processing ${filename}: ffprobe (part of ffmpeg) is required to process videos. Please install ffmpeg and ensure it is available in your PATH`,
-    );
+    ui.warn(`Error processing ${filename}: ${error.message.trim()}`);
   } else if (error instanceof Error && error.message.includes('unsupported image format')) {
     // Handle unsupported image format error
     ui.warn(`Error processing ${filename}: unsupported image format`);

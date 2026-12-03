@@ -1,8 +1,9 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import process from 'node:process';
+import { promisify } from 'node:util';
 
-import ffprobe from 'node-ffprobe';
 import sharp from 'sharp';
 
 import { resizeImage, type ImageEncodeOptions, type ThumbnailSizeDimension } from './image';
@@ -55,8 +56,22 @@ function getFfmpegInstallHint(): string {
  * @throws Error if no video stream found or invalid dimensions
  */
 export async function getVideoDimensions(filePath: string): Promise<Dimensions> {
-  const data = await ffprobe(filePath);
-  const videoStream = data.streams.find((stream) => stream.codec_type === 'video');
+  const { stdout } = await promisify(execFile)('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type,width,height',
+    '-of',
+    'json',
+    filePath,
+  ]);
+  let data: { streams?: Array<{ codec_type: string; width?: number; height?: number }> };
+  try {
+    data = JSON.parse(stdout);
+  } catch {
+    throw new Error('ffprobe returned invalid JSON');
+  }
+  const videoStream = data?.streams?.find((stream) => stream.codec_type === 'video');
 
   if (!videoStream) {
     throw new Error('No video stream found');
@@ -124,55 +139,46 @@ export async function createVideoThumbnails(
   }
 
   // Use ffmpeg to extract first frame as a temporary file, then process with sharp
-  const tempFramePath = `${outputPath}.temp.png`;
+  const tempFramePath = `${outputPath}.${randomUUID()}.png`;
 
-  return new Promise((resolve, reject) => {
-    // Extract first frame using ffmpeg
-    const ffmpeg = spawn('ffmpeg', [
-      '-i',
-      inputPath,
-      '-vframes',
-      '1',
-      '-y',
-      '-loglevel',
-      verbose ? 'error' : 'quiet',
-      tempFramePath,
-    ]);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const ffmpeg = spawn('ffmpeg', [
+        '-nostdin',
+        '-i',
+        inputPath,
+        '-vframes',
+        '1',
+        '-y',
+        '-loglevel',
+        'error',
+        tempFramePath,
+      ]);
 
-    ffmpeg.stderr.on('data', (data: Buffer) => {
-      if (verbose) {
-        onStderr?.(data.toString());
-      }
-    });
+      let stderr = '';
+      ffmpeg.stderr.on('data', (data: Buffer) => {
+        const message = data.toString();
+        stderr = (stderr + message).slice(-4096);
+        if (verbose) onStderr?.(message);
+      });
 
-    ffmpeg.on('close', async (code: number) => {
-      if (code === 0) {
-        try {
-          // Read the extracted frame once and decode both thumbnails from memory instead of re-reading
-          // the temporary file from disk for each output
-          const frameBuffer = await fs.readFile(tempFramePath);
-          const frameImage = sharp(frameBuffer);
-          await resizeImage(frameImage, outputPath, width, height, encodeOptions);
-          await resizeImage(frameImage, outputPathRetina, width * 2, height * 2, encodeOptions);
-
-          // Clean up temporary file
-          try {
-            await fs.unlink(tempFramePath);
-          } catch {
-            // Ignore cleanup errors
-          }
-
-          resolve({ width, height });
-        } catch (sharpError) {
-          reject(new Error(`Failed to process extracted frame: ${sharpError}`));
+      ffmpeg.once('error', (error) => reject(new Error(`Failed to start ffmpeg: ${error.message}`)));
+      ffmpeg.once('close', (code, signal) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          const status = signal ? `signal ${signal}` : `code ${code}`;
+          reject(new Error(`ffmpeg exited with ${status}${stderr.trim() ? `: ${stderr.trim()}` : ''}`));
         }
-      } else {
-        reject(new Error(`ffmpeg exited with code ${code}`));
-      }
+      });
     });
 
-    ffmpeg.on('error', (error: Error) => {
-      reject(new Error(`Failed to start ffmpeg: ${error.message}`));
-    });
-  });
+    // Decode the extracted frame once for both thumbnails.
+    const frameImage = sharp(await fs.readFile(tempFramePath));
+    await resizeImage(frameImage, outputPath, width, height, encodeOptions);
+    await resizeImage(frameImage, outputPathRetina, width * 2, height * 2, encodeOptions);
+    return { width, height };
+  } finally {
+    await fs.rm(tempFramePath, { force: true });
+  }
 }

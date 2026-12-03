@@ -7122,13 +7122,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-ffprobe@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "node-ffprobe@npm:3.0.0"
-  checksum: 10c0/73489586ea826ab590e618461f73d40dbc37880e30392fd078709621b0a9450e886d6b84f77ffffe09a68146e9f3e5fc7f8f5b1ad3c19aaba5aaae41ba20886b
-  languageName: node
-  linkType: hard
-
 "node-gyp@npm:latest":
   version: 11.4.1
   resolution: "node-gyp@npm:11.4.1"
@@ -8471,7 +8464,6 @@ __metadata:
     exifreader: "npm:^4.57.0"
     fs-extra: "npm:^11.3.0"
     jest: "npm:^30.0.5"
-    node-ffprobe: "npm:^3.0.0"
     prettier: "npm:^3.4.2"
     semver-parser: "npm:^4.1.8"
     sharp: "npm:^0.35.6"
