@@ -213,6 +213,30 @@ describe('CLI e2e user workflows', () => {
     expect(existsSync(path.join(galleryDir, 'gallery', '_build'))).toBe(false);
   });
 
+  test('renders the Open Graph URL from the metadata override or gallery URL', () => {
+    const galleryDir = makeTempDir('og-url');
+    copySingleFixture(galleryDir);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+    const data = readGalleryData(galleryDir);
+
+    for (const [url, override] of [
+      ['', ''],
+      ['https://example.com/gallery', ''],
+      ['https://example.com/gallery', 'https://example.com/shared-gallery'],
+    ]) {
+      data.url = url;
+      data.metadata.ogUrl = override;
+      writeFileSync(path.join(galleryDir, 'gallery', 'gallery.json'), JSON.stringify(data));
+      runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+      const html = readHtml(galleryDir);
+      if (override || url) {
+        expect(html).toContain(`<meta property="og:url" content="${override || url}"`);
+      } else {
+        expect(html).not.toContain('property="og:url"');
+      }
+    }
+  });
+
   test('uses current working directory defaults and short aliases across init, thumbnails, build, and clean', () => {
     const galleryDir = makeTempDir('cwd-defaults');
     copySingleFixture(galleryDir);
