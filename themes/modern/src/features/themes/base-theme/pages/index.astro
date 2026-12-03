@@ -1,7 +1,12 @@
 ---
 import path from 'node:path';
 
-import { loadGalleryData, loadThemeConfig, resolveGalleryData } from '@simple-photo-gallery/common/theme';
+import {
+  buildImageGalleryStructuredData,
+  loadGalleryData,
+  loadThemeConfig,
+  resolveGalleryData,
+} from '@simple-photo-gallery/common/theme';
 
 import BackToTop from '@/features/themes/base-theme/components/back-to-top/BackToTop.astro';
 import CtaBanner from '@/features/themes/base-theme/components/cta/CtaBanner.astro';
@@ -25,6 +30,9 @@ const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
 const showBackToTop = gallery.backToTop !== false;
+
+// schema.org ImageGallery structured data (omitted when metadata.structuredData is false)
+const structuredData = await buildImageGalleryStructuredData(gallery);
 ---
 
 <script>
@@ -48,6 +56,7 @@ const showBackToTop = gallery.backToTop !== false;
   heroSrcsets={gallery.hero.srcsets}
   thumbnails={gallery.thumbnails}
   stylesheetUrl={gallery.stylesheetUrl}
+  structuredData={structuredData}
   backToTop={showBackToTop}>
   <Hero hero={gallery.hero} />
 

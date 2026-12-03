@@ -29,6 +29,30 @@ Additionally, the following parameters are automatically generated, but you can 
 - `ogImageWidth` - The width of the image
 - `ogImageHeight` - The height of the image
 
+### Structured data
+
+The gallery page includes [schema.org](https://schema.org/ImageGallery) `ImageGallery` structured data as a JSON-LD script in the page head. Search engines can use it to understand that the page is a photo gallery and which photos and videos it contains. It contains:
+
+- `name` and `description` - The gallery title and the description as plain text (Markdown is removed)
+- `url` - `metadata.canonicalUrl`, the gallery `url`, or `metadata.ogUrl`, in that order
+- `inLanguage`, `author`, and `keywords` - From `language`, `author`, and `keywords` in `metadata`, when set
+- `image` - The social media card image
+- `mainEntity` - An `ItemList` with an `ImageObject` or `VideoObject` for each photo and video, with its URL, thumbnail URL, dimensions, and caption as plain text
+
+Search engines need absolute URLs, so set the gallery `url` (or `metadata.canonicalUrl`) to the address where the gallery is hosted. Relative photo, thumbnail, and image paths are resolved against it. Without a gallery URL, only paths that are already absolute (for example with `mediaBaseUrl` set to a full URL) are included, and photos without an absolute URL are left out.
+
+To keep the page small, the list contains at most the first 100 photos and videos. `numberOfItems` still reports the total count.
+
+Structured data is enabled by default. To turn it off, set `structuredData` to `false` in `metadata`:
+
+```json
+{
+  "metadata": {
+    "structuredData": false
+  }
+}
+```
+
 ## Theme
 
 You can specify the theme to use for your gallery by setting the `theme` field in `gallery.json`. This allows each gallery to use a different theme without needing to specify it via CLI each time.
