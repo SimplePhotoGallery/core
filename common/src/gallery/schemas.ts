@@ -148,6 +148,7 @@ export const GalleryDataSchema = z.looseObject({
   thumbsBaseUrl: z.string().optional(),
   analyticsScript: z.string().optional(),
   ctaBanner: z.boolean().optional(),
+  sidecarCaptions: z.boolean().optional(),
   customStyles: z.record(z.string(), z.string()).optional(),
   sections: z.array(GallerySectionSchema),
   subGalleries: z.looseObject({ title: z.string(), galleries: z.array(SubGallerySchema) }),

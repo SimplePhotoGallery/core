@@ -33,6 +33,7 @@ After that, the command will create a `gallery` folder and a `gallery.json` file
 | `-d, --default`               | Use default settings (skip prompts)                        | `false`               |
 | `-f, --force`                 | Force override existing galleries without asking           | `false`               |
 | `--cta-banner`                | Add a Simple Photo Gallery CTA banner to the gallery       | `false`               |
+| `--sidecar-captions`          | Read captions from Markdown sidecar files (`photo.jpg.md`) | `false`               |
 | `--theme <package\|path>`     | Theme to store in gallery.json                             | None                  |
 | `--thumbnail-size <pixels>`   | Thumbnail size in pixels to store in gallery.json          | Theme/default (300)   |
 | `--thumbnail-edge <mode>`     | Size application mode: auto, width, or height              | Theme/default (auto)  |
@@ -57,6 +58,9 @@ spg init -r
 
 # Skip interactive prompts
 spg init -d
+
+# Read captions from Markdown files next to the photos (see Gallery Configuration > Captions)
+spg init --sidecar-captions
 
 # Force override existing gallery
 spg init -f

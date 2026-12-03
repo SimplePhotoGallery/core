@@ -232,6 +232,46 @@ Sub-galleries are generated automatically when you initialize the gallery in the
 
 When displaying photos and videos in full screen, you can show captions at the bottom. The captions are automatically extracted from the EXIF data of the photos if you used a tool to add them. If not, you can add them manually in the `gallery.json` file using the `alt` attribute of each image or video.
 
+### Sidecar captions
+
+If you prefer to keep captions out of your photos' EXIF data and out of a long `gallery.json`, you can write them in Markdown files next to the photos. This is off by default. Turn it on by setting `sidecarCaptions` in `gallery.json`, or by passing `--sidecar-captions` to [`spg init`](./commands/init.md):
+
+```json
+{
+  "title": "My Gallery",
+  "sidecarCaptions": true
+}
+```
+
+For each photo or video, the CLI looks for a sidecar in the folder that holds the original files (the gallery folder, or `mediaBasePath` when it is set):
+
+1. `<filename>.md`, for example `IMG_0042.jpg.md`
+2. `<name without extension>.md`, for example `IMG_0042.md`
+
+The first one found is used. A `<name>.md` file also applies to other media with the same name, for example `IMG_0042.jpg` and `IMG_0042.mov`. The CLI warns when that happens; use the full filename to caption only one of them.
+
+The Markdown body of the file becomes the caption (`alt`) and supports the same [Markdown formatting](#markdown-formatting) as other captions:
+
+```markdown
+Sunset over **Lake Kawaguchi**, the evening before the climb.
+```
+
+A file can start with a `---` frontmatter block. Frontmatter is not shown in the caption. A single-line `caption:` (or `alt:`) key in the frontmatter is used instead of the body. Other keys are ignored with a warning.
+
+```markdown
+---
+caption: Sunset over **Lake Kawaguchi**
+---
+```
+
+Captions from sidecars are applied every time thumbnails are generated (`spg thumbnails` or `spg build`, also with `--no-thumbnails`), including for photos whose thumbnails are already up to date. When `sidecarCaptions` is on, the caption sources take this priority:
+
+1. The sidecar file
+2. The `alt` value already in `gallery.json`, including captions you edited by hand
+3. The EXIF caption of the photo, which is read when a photo is first processed or when the photo file changes
+
+Media without a sidecar keep their current behaviour. Empty sidecars are ignored. If you delete a sidecar, the last caption stays in `gallery.json`; edit or remove it there. Sidecars larger than 64 KB, and sidecars that resolve to a location outside the media folder (for example through a symbolic link), are ignored.
+
 ## Markdown formatting
 
 Gallery descriptions, section descriptions, and image captions support Markdown formatting for rich text styling. This allows you to add emphasis, links, lists, and code snippets to your text.

@@ -18,6 +18,7 @@ import { prepareWebVideos } from './web-videos';
 
 import { buildCliThumbnailConfig, findGalleries } from '../../utils';
 import { parseGalleryJson, writeGalleryJsonAtomic } from '../../utils/gallery';
+import { applySidecarCaptions } from '../../utils/sidecars';
 import { scanDirectory } from '../init';
 import { processGalleryThumbnails } from '../thumbnails';
 
@@ -270,6 +271,15 @@ async function buildGallery(
     const scanResult = await scanAndAppendNewFiles(galleryDir, galleryData, prune, ui);
     galleryData = scanResult.galleryData;
     dirty ||= scanResult.dirty;
+  }
+
+  // Thumbnail processing applies sidecar captions. Apply them here when it is skipped.
+  if (
+    !shouldCreateThumbnails &&
+    galleryData.sidecarCaptions &&
+    applySidecarCaptions(galleryData, galleryData.mediaBasePath ?? galleryDir, ui) > 0
+  ) {
+    markDirty();
   }
 
   const socialMediaCardImagePath = path.join(galleryDir, 'gallery', 'images', 'social-media-card.jpg');

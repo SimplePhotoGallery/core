@@ -24,6 +24,7 @@ import {
   type ImageEncodeOptions,
   type ThumbnailSizeDimension,
 } from '../../utils/image';
+import { applySidecarCaptions } from '../../utils/sidecars';
 import { checkVideoToolchain, getVideoDimensions, createVideoThumbnails } from '../../utils/video';
 import { resolveThemeDir } from '../build';
 
@@ -445,6 +446,12 @@ export async function processGalleryThumbnails(
     } finally {
       process.removeListener('SIGINT', onSigint);
       process.removeListener('SIGTERM', onSigterm);
+    }
+
+    // Sidecar captions win over EXIF and gallery.json captions. Apply them after processing so they also
+    // update media whose thumbnails were cached and override captions re-extracted from changed originals.
+    if (galleryData.sidecarCaptions) {
+      applySidecarCaptions(galleryData, mediaBasePath, ui);
     }
 
     // Write the final gallery.json with all processed files
