@@ -12,11 +12,21 @@ The goal of Simple Photo Gallery is to provide an easy way to create galleries t
 This is the simplest way to deploy a gallery and is the default option when you run the [`init`](./commands/init.md) and [`build`](./commands/build.md) commands. Simple Photo Gallery will create all necessary files for the gallery site directly in the same folder as your photos, so you can simply upload the entire folder to any static page hosting provider. Some good options are:
 
 - [Cloudflare Pages](https://pages.cloudflare.com/)
-- [GitHub Pages](https://pages.github.com/) - the [GitHub Pages template](../examples/github-pages/README.md) contains a workflow that rebuilds and publishes the gallery whenever you push new photos
+- [GitHub Pages](https://pages.github.com/) - see [Publishing with the GitHub Pages template](#publishing-with-the-github-pages-template)
 - [Vercel](https://vercel.com/)
 - [Netlify](https://www.netlify.com/)
 
 If you have many photos and videos, you may run into the limits that these providers impose on the size of the files you can upload.
+
+### Publishing with the GitHub Pages template
+
+The [GitHub Pages template](https://github.com/SimplePhotoGallery/github-pages-template) keeps your photos in a GitHub repository and publishes the gallery with GitHub Actions:
+
+1. Open the template and click **Use this template → Create a new repository**.
+2. In the new repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Add your photos to the `photos/` folder and push to `main`.
+
+Each push runs `simple-photo-gallery build --prune`, so new photos are added and deleted ones are removed, then the workflow deploys the folder to GitHub Pages. The template's README covers editing `gallery.json`, custom domains, videos and the GitHub Pages size limits.
 
 ## Deploying the photos and the gallery site separately
 

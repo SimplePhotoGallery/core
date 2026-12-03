@@ -54,7 +54,7 @@ This will:
 4. Generate optimized thumbnails
 5. Build a static HTML gallery that you can open in your browser and self-host
 
-To publish a gallery straight from a GitHub repository, start from the [GitHub Pages template](./examples/github-pages/README.md): push photos and a GitHub Actions workflow builds and deploys the site.
+To publish a gallery straight from a GitHub repository, create your own repository from the [GitHub Pages template](https://github.com/SimplePhotoGallery/github-pages-template). Push photos to it and a GitHub Actions workflow builds and deploys the site.
 
 ## Installation Requirements
 
