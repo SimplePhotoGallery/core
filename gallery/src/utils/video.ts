@@ -50,7 +50,9 @@ function getFfmpegInstallHint(): string {
 }
 
 /**
- * Gets video dimensions using ffprobe
+ * Gets the display dimensions of a video using ffprobe. Videos recorded in portrait on phones are usually
+ * stored in landscape with a rotation in the display matrix (or a legacy `rotate` tag); for those the
+ * width and height are swapped so they match what players, and the extracted thumbnail frame, show.
  * @param filePath - Path to the video file
  * @returns Promise resolving to video dimensions
  * @throws Error if no video stream found or invalid dimensions
@@ -60,12 +62,20 @@ export async function getVideoDimensions(filePath: string): Promise<Dimensions> 
     '-v',
     'error',
     '-show_entries',
-    'stream=codec_type,width,height',
+    'stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate',
     '-of',
     'json',
     filePath,
   ]);
-  let data: { streams?: Array<{ codec_type: string; width?: number; height?: number }> };
+  let data: {
+    streams?: Array<{
+      codec_type: string;
+      width?: number;
+      height?: number;
+      tags?: { rotate?: string };
+      side_data_list?: Array<{ rotation?: number }>;
+    }>;
+  };
   try {
     data = JSON.parse(stdout);
   } catch {
@@ -77,9 +87,14 @@ export async function getVideoDimensions(filePath: string): Promise<Dimensions> 
     throw new Error('No video stream found');
   }
 
+  const rotation =
+    videoStream.side_data_list?.find((sideData) => typeof sideData.rotation === 'number')?.rotation ??
+    Number(videoStream.tags?.rotate ?? 0);
+  const isQuarterTurn = Math.abs(Math.round(rotation / 90)) % 2 === 1;
+
   const dimensions = {
-    width: videoStream.width || 0,
-    height: videoStream.height || 0,
+    width: (isQuarterTurn ? videoStream.height : videoStream.width) || 0,
+    height: (isQuarterTurn ? videoStream.width : videoStream.height) || 0,
   };
 
   if (dimensions.width === 0 || dimensions.height === 0) {
