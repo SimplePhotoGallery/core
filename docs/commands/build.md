@@ -20,11 +20,13 @@ If you have created the gallery in a different folder from the photos folder, th
 | `-r, --recursive`             | Build all galleries                            | `false`                              |
 | `-b, --base-url <url>`        | Base URL for external hosting                  | None                                 |
 | `-t, --thumbs-base-url <url>` | Base URL for external hosting of thumbnails    | None                                 |
+| `--assets-base-url <url>`     | Shared URL for the built CSS and JS files      | gallery.json or `gallery/assets/`    |
 | `--theme <package\|path>`     | Theme package name or local path               | gallery.json theme or `theme-modern` |
 | `--thumbnail-size <pixels>`   | Override thumbnail size in pixels              | From config hierarchy                |
 | `--thumbnail-edge <mode>`     | Override size mode: auto, width, or height     | From config hierarchy                |
 | `--no-scan`                   | Do not scan for new photos                     | `true`                               |
 | `--prune`                     | Remove missing source files from gallery.json  | `false`                              |
+| `--section <title\|number>`   | Add newly scanned files to this section        | Last section                         |
 | `--web-videos`                | Create web-friendly MP4 playback copies        | `false`                              |
 | `--no-thumbnails`             | Skip creating thumbnails                       | `true`                               |
 | `-y, --yes`                   | Confirm build prompts for non-interactive runs | `false`                              |
@@ -50,11 +52,20 @@ spg build -b https://photos.example.com/
 # Build with external base URL for photos and thumbnails
 spg build -b https://photos.example.com/ -t https://photos.example.com/thumbnails
 
+# Load the theme CSS and JS from a shared location (saved to gallery.json)
+spg build -r --assets-base-url https://cdn.example.com/simple-photo-gallery
+
 # Build without scanning for new photos
 spg build --no-scan
 
 # Remove deleted source files while scanning
 spg build --prune
+
+# Add newly scanned photos to the section titled "Kyoto" instead of the last section
+spg build --section "Kyoto"
+
+# Add newly scanned photos to the second section
+spg build --section 2
 
 # Build non-interactively when photos must be copied into the gallery output
 spg build --yes
@@ -71,6 +82,15 @@ spg build --theme ./themes/my-local-theme
 # Build with custom thumbnail settings (overrides gallery.json and theme)
 spg build --thumbnail-size 400 --thumbnail-edge height
 ```
+
+## Adding new photos to a section
+
+By default, the build scans the photos folder and appends any new photos and videos to the last section of `gallery.json`. Use `--section` to add them to a different section instead:
+
+- Pass the section title, for example `--section "Kyoto"`. An exact match is preferred; otherwise the title is matched case-insensitively.
+- Or pass the section number, starting at 1, for example `--section 2`. Untitled sections can only be selected by number.
+
+The section must already exist in `gallery.json`. If no section matches, if several sections have the same title, or if a numeric value matches the title of one section and the number of another, the build stops with an error that lists the available sections, and `gallery.json` is left unchanged. The section is only looked up when new files are found, so a build without new files succeeds even if the section does not exist (for example, in other galleries of a recursive build). `--section` cannot be combined with `--no-scan`.
 
 ## Web-friendly videos
 

@@ -27,6 +27,12 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
 
+      - name: Install FFmpeg for video tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -n 1
+
       - name: Install dependencies
         run: yarn install --immutable
 
