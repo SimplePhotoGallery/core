@@ -342,6 +342,7 @@ interface GalleryData {
   url?: string;
   analyticsScript?: string;
   ctaBanner?: boolean;
+  backToTop?: boolean; // Back-to-top link, on unless set to false
   stylesheetUrl?: string; // Optional user stylesheet; load it after the theme styles
   thumbnailSize?: number;
   metadata: {

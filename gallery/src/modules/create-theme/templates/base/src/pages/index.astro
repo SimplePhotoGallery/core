@@ -8,6 +8,7 @@ import {
   resolveGalleryData,
 } from '@simple-photo-gallery/common/theme';
 
+import BackToTop from '@/components/back-to-top/BackToTop.astro';
 import CtaBanner from '@/components/cta/CtaBanner.astro';
 import Footer from '@/components/footer/Footer.astro';
 import GallerySection from '@/components/gallery-section/GallerySection.astro';
@@ -28,6 +29,7 @@ const themeConfig = loadThemeConfig(themePath);
 const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
+const showBackToTop = gallery.backToTop !== false;
 
 // schema.org ImageGallery structured data (omitted when metadata.structuredData is false)
 const structuredData = await buildImageGalleryStructuredData(gallery);
@@ -54,7 +56,8 @@ const structuredData = await buildImageGalleryStructuredData(gallery);
   heroSrcsets={gallery.hero.srcsets}
   thumbnails={gallery.thumbnails}
   stylesheetUrl={gallery.stylesheetUrl}
-  structuredData={structuredData}>
+  structuredData={structuredData}
+  backToTop={showBackToTop}>
   <Hero hero={gallery.hero} />
 
   {
@@ -67,5 +70,6 @@ const structuredData = await buildImageGalleryStructuredData(gallery);
   {showCtaBanner && <CtaBanner />}
 
   <Footer />
+  {showBackToTop && <BackToTop />}
   <PhotoSwipe />
 </MainLayout>
