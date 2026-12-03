@@ -24,7 +24,7 @@ const themeConfig = loadThemeConfig(themePath);
 const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
-const showBackToTop = raw.backToTop !== false;
+const showBackToTop = gallery.backToTop === true;
 ---
 
 <script>
@@ -47,7 +47,8 @@ const showBackToTop = raw.backToTop !== false;
   analyticsScript={gallery.analyticsScript}
   heroSrcsets={gallery.hero.srcsets}
   thumbnails={gallery.thumbnails}
-  stylesheetUrl={gallery.stylesheetUrl}>
+  stylesheetUrl={gallery.stylesheetUrl}
+  backToTop={showBackToTop}>
   <Hero hero={gallery.hero} />
 
   {

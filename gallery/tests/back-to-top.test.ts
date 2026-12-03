@@ -53,8 +53,18 @@ describe('back-to-top link', () => {
     }
   });
 
-  test('renders an accessible, localizable link to a focusable top target', () => {
+  test('is off by default, so galleries without the setting are unchanged', () => {
     const html = buildGallery(tempDir);
+
+    expect(getBackToTopLink(html)).toBeUndefined();
+    expect(html).not.toContain('id="top"');
+    expect(html).toContain('<title>My Gallery</title>');
+  });
+
+  test('renders an accessible, localizable link to a focusable top target when enabled', () => {
+    const html = buildGallery(tempDir, (galleryData) => {
+      galleryData.backToTop = true;
+    });
     const link = getBackToTopLink(html);
 
     expect(link).toBeDefined();
@@ -69,12 +79,13 @@ describe('back-to-top link', () => {
     expect(html.match(/id="top"/g)).toHaveLength(1);
   });
 
-  test('can be disabled in gallery.json', () => {
+  test('stays off when explicitly disabled in gallery.json', () => {
     const html = buildGallery(tempDir, (galleryData) => {
       galleryData.backToTop = false;
     });
 
     expect(getBackToTopLink(html)).toBeUndefined();
+    expect(html).not.toContain('id="top"');
     expect(html).toContain('<title>My Gallery</title>');
   });
 });
@@ -94,7 +105,9 @@ describe('create-theme template', () => {
 
     expect(templateComponent).toBe(modernComponent);
     expect(templatePage).toContain("import BackToTop from '@/components/back-to-top/BackToTop.astro';");
+    expect(templatePage).toContain('const showBackToTop = gallery.backToTop === true;');
+    expect(templatePage).toContain('backToTop={showBackToTop}');
     expect(templatePage).toContain('{showBackToTop && <BackToTop />}');
-    expect(templateLayout).toContain('<div id="top" class="page-top" tabindex="-1"></div>');
+    expect(templateLayout).toContain('{backToTop && <div id="top" class="page-top" tabindex="-1" />}');
   });
 });
