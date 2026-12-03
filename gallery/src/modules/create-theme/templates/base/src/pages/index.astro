@@ -24,7 +24,7 @@ const themeConfig = loadThemeConfig(themePath);
 const gallery = await resolveGalleryData(raw, { galleryJsonPath, themeConfig });
 
 const showCtaBanner = gallery.ctaBanner === true;
-const showBackToTop = gallery.backToTop === true;
+const showBackToTop = gallery.backToTop !== false;
 ---
 
 <script>

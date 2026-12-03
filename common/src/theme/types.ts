@@ -62,7 +62,7 @@ export interface ResolvedGalleryData {
   metadata: GalleryMetadata;
   analyticsScript?: string;
   ctaBanner?: boolean;
-  /** Whether to show the optional back-to-top link (off unless set to true in gallery.json). */
+  /** Whether to show the back-to-top link (on unless set to false in gallery.json). */
   backToTop?: boolean;
   hero: ResolvedHero;
   sections: ResolvedSection[];
