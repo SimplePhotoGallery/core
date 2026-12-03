@@ -448,6 +448,42 @@ describe('CLI e2e user workflows', () => {
     expect(existsSync(path.join(galleryDir, 'gallery', 'images', prunedImage!.thumbnail!.pathRetina))).toBe(false);
   });
 
+  test('build --section adds newly scanned files to the selected section', () => {
+    const galleryDir = makeTempDir('scan-section');
+    copySingleFixture(galleryDir);
+
+    runSourceCli(['init', '--photos', galleryDir, '--default']);
+    const galleryJsonPath = path.join(galleryDir, 'gallery', 'gallery.json');
+    const initialData = readGalleryData(galleryDir);
+    const [first, second, third] = initialData.sections[0].images;
+    initialData.sections = [
+      { title: 'Arrival', images: [first] },
+      { title: 'City', images: [second, third] },
+    ];
+    writeFileSync(galleryJsonPath, JSON.stringify(initialData, null, 2));
+
+    copyFileSync(path.join(galleryDir, 'img_1.jpg'), path.join(galleryDir, 'img_0.jpg'));
+    const missing = runSourceCli(['build', '--gallery', galleryDir, '--section', 'Departure', '--no-thumbnails'], {
+      expectedStatus: 1,
+    });
+    expect(`${missing.stdout}\n${missing.stderr}`).toContain(
+      'No section titled "Departure" in gallery.json. Available sections: 1 ("Arrival"), 2 ("City")',
+    );
+    expect(readFileSync(galleryJsonPath, 'utf8')).toBe(JSON.stringify(initialData, null, 2));
+
+    runSourceCli(['build', '--gallery', galleryDir, '--theme', modernThemePath, '--section', 'arrival']);
+
+    const galleryData = readGalleryData(galleryDir);
+    expect(galleryData.sections.map((item) => [item.title, item.images.map((image) => image.filename)])).toEqual([
+      ['Arrival', ['img_1.jpg', 'img_0.jpg']],
+      ['City', ['img_2.jpg', 'img_3.jpg']],
+    ]);
+    expect(readHtml(galleryDir)).toContain('data-image-id="img_0.jpg"');
+
+    const noScan = runSourceCli(['build', '--gallery', galleryDir, '--no-scan', '--section', '1'], { expectedStatus: 1 });
+    expect(`${noScan.stdout}\n${noScan.stderr}`).toContain('Remove --no-scan to use it');
+  });
+
   test('persists thumbnail configuration passed through the real CLI', () => {
     const galleryDir = makeTempDir('thumbnail-config');
     copySingleFixture(galleryDir);
@@ -556,6 +592,7 @@ describe('CLI help, telemetry, and validation', () => {
     expect(buildHelp).toContain('--no-thumbnails');
     expect(buildHelp).toContain('--no-scan');
     expect(buildHelp).toContain('--prune');
+    expect(buildHelp).toContain('--section <title|number>');
   });
 
   test('rejects invalid thumbnail and telemetry option values', () => {
