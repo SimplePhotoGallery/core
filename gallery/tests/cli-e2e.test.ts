@@ -238,6 +238,30 @@ describe('CLI e2e user workflows', () => {
     }
   });
 
+  test('loads the optional user stylesheet after the theme styles', () => {
+    const galleryDir = makeTempDir('custom-stylesheet');
+    copySingleFixture(galleryDir);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+    expect(readHtml(galleryDir)).not.toContain('data-gallery-stylesheet');
+
+    const data = readGalleryData(galleryDir);
+    data.stylesheetUrl = 'custom.css?v="2"';
+    writeFileSync(path.join(galleryDir, 'gallery', 'gallery.json'), JSON.stringify(data));
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+
+    const html = readHtml(galleryDir);
+    const userStylesheet = '<link rel="stylesheet" href="custom.css?v=&quot;2&quot;" data-gallery-stylesheet>';
+    expect(html).toContain(userStylesheet);
+    expect(html.indexOf(userStylesheet)).toBeGreaterThan(html.indexOf('</head>'));
+    const themeStylesheets = [...html.matchAll(/<link rel="stylesheet" href="gallery\/assets\/[^"]+\.css">/g)];
+    expect(themeStylesheets.length).toBeGreaterThan(0);
+    for (const match of themeStylesheets) {
+      expect(match.index).toBeLessThan(html.indexOf(userStylesheet));
+    }
+  });
+
   test('uses current working directory defaults and short aliases across init, thumbnails, build, and clean', () => {
     const galleryDir = makeTempDir('cwd-defaults');
     copySingleFixture(galleryDir);

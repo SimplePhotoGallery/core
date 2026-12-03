@@ -219,5 +219,6 @@ export async function resolveGalleryData(
     thumbsBaseUrl,
     thumbnails,
     customStyles: gallery.customStyles,
+    stylesheetUrl: gallery.stylesheetUrl?.trim() || undefined,
   };
 }

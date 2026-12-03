@@ -292,6 +292,42 @@ Markdown formatting is available in:
 - **Images** and **tables** are not supported for security and layout consistency
 - **HTML tags** are stripped for security
 
+## Custom CSS
+
+You can restyle any part of the gallery with your own stylesheet. Set `stylesheetUrl` in `gallery.json` to the URL of a CSS file:
+
+```json
+{
+  "title": "My Gallery",
+  "stylesheetUrl": "custom.css"
+}
+```
+
+The stylesheet is loaded after the theme styles, so your rules override theme rules of the same [specificity](https://developer.mozilla.org/en-US/docs/Web/CSS/Specificity). Use your browser's developer tools to find the elements you want to change.
+
+Theme rules are scoped to their components: a rule written for `.hero__title` is published as `.hero__title[data-astro-cid-…]`, which counts as two class-level selectors. A selector with a single class, such as `.hero__title`, therefore does not override it. Combine at least two classes, or a class and an attribute, for example:
+
+```css
+/* custom.css */
+.hero .hero__title {
+  font-family: Georgia, serif;
+  letter-spacing: 0.05em;
+}
+
+.gallery-section .gallery-section__header-title {
+  color: #7c2d12;
+}
+```
+
+`stylesheetUrl` can be:
+
+- A path relative to the gallery page (`index.html`), for example `custom.css` or `styles/custom.css`. Keep the file next to `index.html` (in the photos folder, or in the gallery folder if you used `init --gallery`) and deploy it with the gallery. Do not put it inside the generated `gallery/` subfolder, because [`spg clean`](./commands/clean.md) removes everything there except `gallery.json`.
+- A full URL, for example `https://cdn.example.com/galleries/custom.css`, to share one stylesheet between several galleries.
+
+Paths that start with `/` are rewritten to be relative to the gallery page, like all other links in the generated HTML. Use a full URL if the stylesheet lives at the root of a different site.
+
+The rules apply to the theme's HTML, so class names can change between theme versions. Check your stylesheet after you upgrade the theme. To build a new layout or new components, [create a custom theme](./themes.md) instead.
+
 ## Thumbnail Configuration
 
 Thumbnail generation and display can be configured through a hierarchical configuration system:
