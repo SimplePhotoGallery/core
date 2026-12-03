@@ -8,6 +8,7 @@ export const ThumbnailSchema = z.looseObject({
   width: z.number(),
   height: z.number(),
   blurHash: z.string().optional(),
+  configKey: z.string().optional(),
 });
 
 const VideoSourcesSchema = z.array(

@@ -67,7 +67,12 @@ export async function processImage(
   const fileMtime = await getFileMtime(imagePath);
 
   // Check if processing of the file can be skipped
-  if (lastMediaTimestamp && fileMtime <= lastMediaTimestamp && fs.existsSync(thumbnailPath)) {
+  if (
+    lastMediaTimestamp &&
+    fileMtime <= lastMediaTimestamp &&
+    fs.existsSync(thumbnailPath) &&
+    fs.existsSync(thumbnailPathRetina)
+  ) {
     return undefined;
   }
 
@@ -150,7 +155,12 @@ async function processVideo(
   const fileMtime = await getFileMtime(videoPath);
 
   // Check if processing of the file can be skipped
-  if (lastMediaTimestamp && fileMtime <= lastMediaTimestamp && fs.existsSync(thumbnailPath)) {
+  if (
+    lastMediaTimestamp &&
+    fileMtime <= lastMediaTimestamp &&
+    fs.existsSync(thumbnailPath) &&
+    fs.existsSync(thumbnailPathRetina)
+  ) {
     return undefined;
   }
 
@@ -196,6 +206,7 @@ async function processVideo(
  * @param mediaBasePath - Base path for the media files
  * @param thumbnailsPath - Directory where thumbnails are stored
  * @param thumbnailConfig - Resolved thumbnail configuration (size, edge, format, quality, effort)
+ * @param configKey - The settings used to generate the current run's thumbnails
  * @param ui - ConsolaInstance for logging
  * @returns Promise resolving to updated MediaFile
  */
@@ -204,6 +215,7 @@ async function processMediaFile(
   mediaBasePath: string,
   thumbnailsPath: string,
   thumbnailConfig: ResolvedThumbnailConfig,
+  configKey: string,
   ui: ConsolaInstance,
   canProcessVideos: boolean,
 ): Promise<ProcessMediaFileResult> {
@@ -227,7 +239,8 @@ async function processMediaFile(
       effort: thumbnailConfig.effort,
     };
 
-    const lastMediaTimestamp = mediaFile.lastMediaTimestamp ? new Date(mediaFile.lastMediaTimestamp) : undefined;
+    const previousTimestamp = mediaFile.lastMediaTimestamp ? new Date(mediaFile.lastMediaTimestamp) : undefined;
+    const cachedTimestamp = mediaFile.thumbnail?.configKey === configKey ? previousTimestamp : undefined;
     const verbose = ui.level === LogLevels.debug;
 
     ui.debug(`  Processing ${mediaFile.type}: ${fileName}`);
@@ -240,7 +253,7 @@ async function processMediaFile(
           thumbnailConfig.size,
           thumbnailConfig.edge,
           encodeOptions,
-          lastMediaTimestamp,
+          cachedTimestamp,
         )
       : processVideo(
           filePath,
@@ -251,7 +264,7 @@ async function processMediaFile(
           verbose,
           ui,
           encodeOptions,
-          lastMediaTimestamp,
+          cachedTimestamp,
         ));
 
     if (!updatedMediaFile) {
@@ -279,25 +292,27 @@ async function processMediaFile(
       return { mediaFile, status: 'skipped' };
     }
 
+    // A thumbnail rebuild can happen without the original changing. Keep the existing caption in that case.
+    const originalChanged =
+      previousTimestamp &&
+      updatedMediaFile.lastMediaTimestamp &&
+      new Date(updatedMediaFile.lastMediaTimestamp) > previousTimestamp;
+    if (!originalChanged) {
+      updatedMediaFile.alt = mediaFile.alt ?? updatedMediaFile.alt;
+    }
+
     updatedMediaFile.filename = mediaFile.filename;
     if (updatedMediaFile.thumbnail) {
       updatedMediaFile.thumbnail.path = path.basename(thumbnailPath);
       updatedMediaFile.thumbnail.pathRetina = path.basename(thumbnailPathRetina);
+      updatedMediaFile.thumbnail.configKey = configKey;
       // Preserve baseUrl from existing thumbnail if it exists
       if (mediaFile.thumbnail?.baseUrl) {
         updatedMediaFile.thumbnail.baseUrl = mediaFile.thumbnail.baseUrl;
       }
     }
 
-    if (mediaFile.videoSources) {
-      updatedMediaFile.videoSources = mediaFile.videoSources;
-    }
-
-    if (mediaFile.url) {
-      updatedMediaFile.url = mediaFile.url;
-    }
-
-    return { mediaFile: updatedMediaFile, status: 'processed' };
+    return { mediaFile: { ...mediaFile, ...updatedMediaFile }, status: 'processed' };
   } catch (error) {
     handleFileProcessingError(error, mediaFile.filename, ui);
 
@@ -345,6 +360,8 @@ export async function processGalleryThumbnails(
 
     // Merge with 4-level hierarchy: CLI > gallery.json > theme > defaults
     const thumbnailConfig = mergeThumbnailConfig(cliThumbnailConfig, galleryThumbnailConfig, themeConfig);
+    const { size, edge, format, quality, effort } = thumbnailConfig;
+    const configKey = JSON.stringify([size, edge, format, quality, effort]);
 
     ui.debug(
       `Thumbnail config: size=${thumbnailConfig.size}, edge=${thumbnailConfig.edge}, format=${thumbnailConfig.format}` +
@@ -402,6 +419,7 @@ export async function processGalleryThumbnails(
             mediaBasePath,
             thumbnailsPath,
             thumbnailConfig,
+            configKey,
             ui,
             videoToolchain.available,
           );
