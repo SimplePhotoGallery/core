@@ -256,6 +256,42 @@ describe('CLI e2e user workflows', () => {
     expect(existsSync(path.join(galleryDir, 'gallery', 'gallery.json'))).toBe(true);
   });
 
+  (process.platform === 'win32' ? test.skip : test).each([
+    ['ffprobe', 'exit 1', 'exit 0', 'Command failed: ffprobe'],
+    [
+      'ffmpeg',
+      `echo '{"streams":[{"codec_type":"video","width":320,"height":180}]}'`,
+      'for output; do :; done\n: > "$output"\nkill -TERM $$',
+      'ffmpeg exited with signal SIGTERM',
+    ],
+  ])('reports %s failures after saving thumbnails for other files', (_tool, probe, encode, message) => {
+    const galleryDir = makeTempDir('failed-video-tools');
+    const bin = makeTempDir('video-tools');
+    for (const [tool, command] of [
+      ['ffprobe', probe],
+      ['ffmpeg', encode],
+    ]) {
+      writeFileSync(path.join(bin, tool), `#!/bin/sh\n[ "$1" = "-version" ] && exit 0\n${command}\n`, { mode: 0o755 });
+    }
+    copySingleFixture(galleryDir);
+    writeFileSync(path.join(galleryDir, 'bad.mp4'), '');
+
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+    const result = runSourceCli(['thumbnails'], {
+      cwd: galleryDir,
+      env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` },
+      expectedStatus: 1,
+    });
+    const output = result.stdout + result.stderr;
+    expect(output).toContain(`Error processing bad.mp4: ${message}`);
+    expect(output).toContain('1 media file failed during thumbnail processing: bad.mp4');
+
+    const images = readGalleryData(galleryDir).sections[0].images;
+    expect(images.find((image) => image.filename === 'bad.mp4')?.thumbnail).toBeUndefined();
+    expect(images.find((image) => image.filename === 'img_1.jpg')?.thumbnail).toBeDefined();
+    expect(readdirSync(path.join(galleryDir, 'gallery', 'images')).every((name) => name.endsWith('.avif'))).toBe(true);
+  });
+
   const hasVideoTools = ['ffmpeg', 'ffprobe'].every((tool) => spawnSync(tool, ['-version']).status === 0);
   (hasVideoTools ? test : test.skip)('converts videos only for flagged builds and reuses finished encodes', () => {
     const galleryDir = makeTempDir('web-videos');
