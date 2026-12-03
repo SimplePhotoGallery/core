@@ -2,6 +2,8 @@
 
 Complete documentation for the Simple Photo Gallery CLI tool.
 
+You can also read it on the website at [simple.photo/docs](https://simple.photo/docs/). The website is generated from the Markdown files in this folder, so edit them here.
+
 ## Reference
 
 - **[Commands](./commands/README.md)** - All CLI commands and options
