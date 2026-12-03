@@ -190,6 +190,10 @@ program
   .option('--no-thumbnails', 'Skip creating thumbnails when building the gallery', true)
   .option('--no-scan', 'Do not scan for new photos when building the gallery', true)
   .option('--prune', 'Remove gallery entries whose source files are missing when scanning', false)
+  .option(
+    '--section <title|number>',
+    'Add newly scanned files to this section (title or number starting at 1) instead of the last section',
+  )
   .option('-y, --yes', 'Answer yes to build confirmations, including copying photos from mediaBasePath', false)
   .option(
     '--theme <package|path>',

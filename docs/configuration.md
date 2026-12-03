@@ -64,7 +64,87 @@ The `sections` array can be used to define the sections of the gallery. Each sec
 - `description` - The description of the section (optional)
 - `images` - An array of images to display in the section
 
-You will usually initialize the gallery with the `init` command to scan all the photos and then split them into sections manually in the `gallery.json` file.
+Photos and videos are shown in the order of the `images` array, and sections in the order of the `sections` array. Each section lists its files explicitly. There is no syntax for ranges such as "from `IMG_150.jpg` to `IMG_250.jpg`".
+
+### Example
+
+A trip gallery with three sections. Only the first image of each section is shown; the `width`, `height` and `thumbnail` values are filled in by the CLI.
+
+```json
+{
+  "title": "Japan 2025",
+  "description": "Two weeks from Tokyo to Kyoto.",
+  "sections": [
+    {
+      "images": [{ "type": "image", "filename": "00-intro.jpg", "width": 4000, "height": 3000 }]
+    },
+    {
+      "title": "Tokyo",
+      "description": "Neon nights and quiet *shrines*.",
+      "images": [{ "type": "image", "filename": "tokyo-001.jpg", "width": 4000, "height": 3000 }]
+    },
+    {
+      "title": "Kyoto",
+      "images": [{ "type": "image", "filename": "kyoto-001.jpg", "width": 3000, "height": 4000 }]
+    }
+  ]
+}
+```
+
+A section without a `title` is shown without a heading, which is useful for an introduction. Section descriptions support [Markdown](#markdown-formatting).
+
+### Splitting existing photos into sections
+
+If all photos are already in the folder, run `init` once and then split the single generated section in `gallery.json`:
+
+1. Name or sort the files so that each section's photos are next to each other, for example with a prefix such as `tokyo-` and `kyoto-`. `init` lists the files sorted by name, with numbers in natural order (`IMG_2` before `IMG_10`).
+2. Run `spg init` and open `gallery/gallery.json`.
+3. Where a new section should start, close the current `images` array and section object and open a new one:
+
+   ```json
+       { "type": "image", "filename": "tokyo-042.jpg", "width": 4000, "height": 3000 }
+     ]
+   },
+   {
+     "title": "Kyoto",
+     "images": [
+       { "type": "image", "filename": "kyoto-001.jpg", "width": 4000, "height": 3000 }
+   ```
+
+4. Add a `title` and optional `description` to each section and run `spg build`.
+
+You can move entries between sections, or reorder them, at any time. The next build keeps your order.
+
+### Adding photos to a section
+
+Do not run `init` again to add photos to an existing gallery: it creates a new `gallery.json` with a single section, and it only does so after you confirm or pass `--force`. Copy the new files into the photos folder and run `spg build` instead. The build scans the folder and adds files that are not in `gallery.json` yet. It does not change existing sections, their titles and descriptions, or their order.
+
+New files are added to the end of the **last** section. To add them to a different section, use the [`--section` option](./commands/build.md#adding-new-photos-to-a-section) with the section title or its number (starting at 1):
+
+```bash
+spg build --section "Tokyo"
+spg build --section 2
+```
+
+You can build a gallery section by section this way:
+
+1. Copy the first batch of photos into the folder, run `spg init`, and give the generated section a `title` in `gallery.json`.
+2. Add the next section to the end of the `sections` array, with no files yet:
+
+   ```json
+   { "title": "Kyoto", "images": [] }
+   ```
+
+3. Copy that section's photos into the folder and run `spg build`. Because the new section is the last one, the files are added to it. Use `spg build --section "Kyoto"` instead if the section is not the last one.
+4. Repeat for every section.
+
+The section must already exist in `gallery.json`. If the title does not match any section, or matches several, the build stops with an error listing the sections and leaves `gallery.json` unchanged.
+
+To remove photos, delete the files and run `spg build --prune`, which removes their entries from all sections.
+
+### Sections or sub-galleries
+
+Sections split one gallery page. To give each group its own page, put each group in a subfolder and run `spg init --recursive`. The CLI then creates a gallery for every folder and links them as [sub-galleries](#sub-galleries).
 
 ## Media files
 
