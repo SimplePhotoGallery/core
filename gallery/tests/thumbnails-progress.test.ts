@@ -107,7 +107,7 @@ describe('processGalleryThumbnails progress persistence', () => {
     const firstRun = readdirSync(imagesDir).sort();
     const firstTimestamps = readGalleryJson(tempDir).sections[0].images.map((image) => image.lastMediaTimestamp);
 
-    await processGalleryThumbnails(tempDir, createMockUI());
+    await expect(processGalleryThumbnails(tempDir, createMockUI())).resolves.toBe(0);
 
     const secondRun = readdirSync(imagesDir).sort();
     const secondTimestamps = readGalleryJson(tempDir).sections[0].images.map((image) => image.lastMediaTimestamp);
@@ -115,6 +115,47 @@ describe('processGalleryThumbnails progress persistence', () => {
     // Already-processed files are skipped, so the thumbnails and their recorded timestamps are unchanged
     expect(secondRun).toEqual(firstRun);
     expect(secondTimestamps).toEqual(firstTimestamps);
+  });
+
+  test('rebuilds when effective settings change or a retina thumbnail is missing', async () => {
+    const initial = { size: 80, edge: 'width', format: 'jpeg', quality: 70 } as const;
+    const updated = { ...initial, size: 140 };
+    const ui = createMockUI();
+
+    await expect(processGalleryThumbnails(tempDir, ui, initial)).resolves.toBe(filenames.length);
+    await expect(processGalleryThumbnails(tempDir, ui, updated)).resolves.toBe(filenames.length);
+    expect(readGalleryJson(tempDir).sections[0].images[0].thumbnail).toMatchObject({ width: 140 });
+
+    const quality = { ...updated, quality: 90 };
+    await expect(processGalleryThumbnails(tempDir, ui, quality)).resolves.toBe(filenames.length);
+    await expect(processGalleryThumbnails(tempDir, ui, quality)).resolves.toBe(0);
+
+    const firstRetina = path.join(tempDir, 'gallery', 'images', `${path.parse(filenames[0]).name}@2x.jpg`);
+    rmSync(firstRetina);
+    await expect(processGalleryThumbnails(tempDir, ui, quality)).resolves.toBe(1);
+    expect(existsSync(firstRetina)).toBe(true);
+  });
+
+  test('refreshes old thumbnail metadata once and keeps custom media fields', async () => {
+    const ui = createMockUI();
+    const settings = { size: 80, edge: 'width' } as const;
+    await processGalleryThumbnails(tempDir, ui, settings);
+
+    const data = readGalleryJson(tempDir);
+    const first = data.sections[0].images[0];
+    const thumbnail = first.thumbnail as { configKey?: string };
+    delete thumbnail.configKey;
+    first.alt = 'Custom caption';
+    first.srcset = 'large.jpg 1920w';
+    writeFileSync(path.join(tempDir, 'gallery', 'gallery.json'), JSON.stringify(data));
+
+    await expect(processGalleryThumbnails(tempDir, ui, settings)).resolves.toBe(1);
+    expect(readGalleryJson(tempDir).sections[0].images[0]).toMatchObject({
+      alt: 'Custom caption',
+      srcset: 'large.jpg 1920w',
+      thumbnail: { configKey: expect.any(String) },
+    });
+    await expect(processGalleryThumbnails(tempDir, ui, settings)).resolves.toBe(0);
   });
 
   test('reports failed media files and exits non-zero', async () => {
