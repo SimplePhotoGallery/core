@@ -14,6 +14,8 @@ export interface BuildOptions {
   scan: boolean;
   /** Remove gallery entries for missing source files during scan */
   prune: boolean;
+  /** Section title or 1-based section number that receives newly scanned files (default: last section) */
+  section?: string;
   /** Convert local videos to web-friendly playback copies during this build */
   webVideos?: boolean;
   /** Create thumbnails */
