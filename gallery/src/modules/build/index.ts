@@ -209,17 +209,61 @@ function getLastBuildOutputLines(...outputs: Array<Buffer | string | null | unde
     .join('\n');
 }
 
-function runAstroBuild(templateDir: string, galleryJsonPath: string, outputDir: string, ui: ConsolaInstance): void {
+/**
+ * Validates and normalizes the shared assets URL so the theme can append `/assets/<file>` to it.
+ * Only absolute http(s) URLs are accepted: relative paths would be rewritten relative to each gallery
+ * page and break for galleries at different depths.
+ * @param assetsBaseUrl - Assets base URL from the CLI or gallery.json
+ * @param source - Where the value comes from, used in the error message
+ * @returns The URL without trailing slashes, or undefined when it is empty
+ */
+export function normalizeAssetsBaseUrl(assetsBaseUrl: string | undefined, source: string): string | undefined {
+  const normalized = assetsBaseUrl?.trim().replace(/\/+$/, '');
+  if (!normalized) {
+    return undefined;
+  }
+
+  let protocol: string | undefined;
+  try {
+    protocol = new URL(normalized).protocol;
+  } catch {
+    protocol = undefined;
+  }
+
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error(
+      `${source} must be an absolute http:// or https:// URL, for example https://cdn.example.com/simple-photo-gallery (got "${assetsBaseUrl}").`,
+    );
+  }
+
+  return normalized;
+}
+
+function runAstroBuild(
+  templateDir: string,
+  galleryJsonPath: string,
+  outputDir: string,
+  ui: ConsolaInstance,
+  assetsBaseUrl?: string,
+): void {
   const astroBin = resolveAstroBinary(templateDir);
   const verbose = ui.level === LogLevels.debug;
+  const env: typeof process.env = {
+    ...process.env,
+    GALLERY_JSON_PATH: galleryJsonPath,
+    GALLERY_OUTPUT_DIR: outputDir,
+  };
+
+  // Only the gallery.json setting decides where the assets are loaded from, never an inherited variable
+  delete env.GALLERY_ASSETS_BASE_URL;
+  if (assetsBaseUrl) {
+    env.GALLERY_ASSETS_BASE_URL = assetsBaseUrl;
+  }
+
   const result = spawnSync(process.execPath, [astroBin, 'build'], {
     cwd: templateDir,
     stdio: verbose ? 'inherit' : 'pipe',
-    env: {
-      ...process.env,
-      GALLERY_JSON_PATH: galleryJsonPath,
-      GALLERY_OUTPUT_DIR: outputDir,
-    },
+    env,
     encoding: 'utf8',
   });
 
@@ -253,6 +297,7 @@ function runAstroBuild(templateDir: string, galleryJsonPath: string, outputDir: 
  * @param cliTheme - Optional CLI theme identifier to save to gallery.json
  * @param webVideos - Whether to create web-friendly video copies for this build
  * @param section - Optional section title or 1-based number that receives newly scanned files
+ * @param assetsBaseUrl - Optional shared URL for the built CSS and JS files
  */
 async function buildGallery(
   galleryDir: string,
@@ -268,6 +313,7 @@ async function buildGallery(
   cliTheme?: string,
   webVideos = false,
   section?: string,
+  assetsBaseUrl?: string,
 ): Promise<void> {
   ui.start(`Building gallery ${galleryDir}`);
 
@@ -275,6 +321,9 @@ async function buildGallery(
   const galleryJsonPath = path.join(galleryDir, 'gallery', 'gallery.json');
   let galleryData = parseGalleryJson(galleryJsonPath, ui);
   let dirty = false;
+
+  // Validate the shared assets URL before any thumbnails are generated
+  normalizeAssetsBaseUrl(galleryData.assetsBaseUrl, `assetsBaseUrl in ${galleryJsonPath}`);
 
   const markDirty = (): void => {
     dirty = true;
@@ -377,6 +426,13 @@ async function buildGallery(
     markDirty();
   }
 
+  // If the assetsBaseUrl is provided, update the gallery.json file if needed
+  if (assetsBaseUrl && galleryData.assetsBaseUrl !== assetsBaseUrl) {
+    ui.debug('Updating gallery.json with assetsBaseUrl');
+    galleryData.assetsBaseUrl = assetsBaseUrl;
+    markDirty();
+  }
+
   // If the theme is provided via CLI, update the gallery.json file if needed
   if (cliTheme && galleryData.theme !== cliTheme) {
     ui.debug('Updating gallery.json with theme');
@@ -433,7 +489,13 @@ async function buildGallery(
         fs.writeFileSync(buildConfigPath, JSON.stringify(buildData));
       }
     }
-    runAstroBuild(templateDir, buildConfigPath, path.join(galleryDir, 'gallery'), ui);
+    runAstroBuild(
+      templateDir,
+      buildConfigPath,
+      path.join(galleryDir, 'gallery'),
+      ui,
+      normalizeAssetsBaseUrl(galleryData.assetsBaseUrl, `assetsBaseUrl in ${galleryJsonPath}`),
+    );
   } catch (error) {
     ui.error(`Build failed for ${galleryDir}`);
     throw error;
@@ -521,6 +583,8 @@ export async function build(options: BuildOptions, ui: ConsolaInstance): Promise
       throw new Error('The --section option only applies to newly scanned files. Remove --no-scan to use it.');
     }
 
+    const assetsBaseUrl = normalizeAssetsBaseUrl(options.assetsBaseUrl, 'The --assets-base-url option');
+
     // Find all gallery directories
     const galleryDirs = findGalleries(options.gallery, options.recursive);
     if (galleryDirs.length === 0) {
@@ -562,6 +626,7 @@ export async function build(options: BuildOptions, ui: ConsolaInstance): Promise
         options.theme,
         options.webVideos,
         options.section,
+        assetsBaseUrl,
       );
 
       ++totalGalleries;
