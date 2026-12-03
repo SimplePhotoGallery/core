@@ -12,12 +12,17 @@ interface Props {
   analyticsScript?: string;
   heroSrcsets: ResolvedHero['srcsets'];
   thumbnails?: Required<ThumbnailConfig>;
+  stylesheetUrl?: string;
   structuredData?: JsonLdObject;
 }
 
-const { title, description, metadata, url, analyticsScript, heroSrcsets, thumbnails, structuredData } = Astro.props;
+const { title, description, metadata, url, analyticsScript, heroSrcsets, thumbnails, stylesheetUrl, structuredData } =
+  Astro.props;
 
 const rowHeightMax = thumbnails?.size ?? 160;
+
+// Astro adds the theme styles at the end of <head>, so the optional user stylesheet is loaded
+// at the start of <body>. Coming later in the cascade lets its rules override the theme.
 ---
 
 <!doctype html>
@@ -31,6 +36,7 @@ const rowHeightMax = thumbnails?.size ?? 160;
     structuredData={structuredData}
   />
   <body style={`--row-height-max: ${rowHeightMax}px`}>
+    {stylesheetUrl && <link rel="stylesheet" href={stylesheetUrl} data-gallery-stylesheet />}
     <slot />
 
     {analyticsScript && <Fragment set:html={analyticsScript} />}

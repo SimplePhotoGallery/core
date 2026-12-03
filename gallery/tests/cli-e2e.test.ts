@@ -238,6 +238,61 @@ describe('CLI e2e user workflows', () => {
     }
   });
 
+  test('loads the optional user stylesheet after the theme styles', () => {
+    const galleryDir = makeTempDir('custom-stylesheet');
+    copySingleFixture(galleryDir);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+    expect(readHtml(galleryDir)).not.toContain('data-gallery-stylesheet');
+
+    const data = readGalleryData(galleryDir);
+    data.stylesheetUrl = 'custom.css?v="2"';
+    writeFileSync(path.join(galleryDir, 'gallery', 'gallery.json'), JSON.stringify(data));
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+
+    const html = readHtml(galleryDir);
+    const userStylesheet = '<link rel="stylesheet" href="custom.css?v=&quot;2&quot;" data-gallery-stylesheet>';
+    expect(html).toContain(userStylesheet);
+    expect(html.indexOf(userStylesheet)).toBeGreaterThan(html.indexOf('</head>'));
+    const themeStylesheets = [...html.matchAll(/<link rel="stylesheet" href="gallery\/assets\/[^"]+\.css">/g)];
+    expect(themeStylesheets.length).toBeGreaterThan(0);
+    for (const match of themeStylesheets) {
+      expect(match.index).toBeLessThan(html.indexOf(userStylesheet));
+    }
+  });
+
+  test('loads the built CSS and JS from a shared assets URL', () => {
+    const galleryDir = makeTempDir('assets-base-url');
+    copySingleFixture(galleryDir);
+    runSourceCli(['init', '--default'], { cwd: galleryDir });
+
+    runSourceCli(['build', '--theme', modernThemePath, '--no-thumbnails'], { cwd: galleryDir });
+    const localAssets = [...readHtml(galleryDir).matchAll(/(?:src|href)="gallery\/assets\/([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(localAssets.length).toBeGreaterThan(0);
+
+    runSourceCli(
+      ['build', '--theme', modernThemePath, '--no-thumbnails', '--assets-base-url', 'https://cdn.example.com/spg/v2/'],
+      { cwd: galleryDir },
+    );
+
+    const html = readHtml(galleryDir);
+    expect(readGalleryData(galleryDir).assetsBaseUrl).toBe('https://cdn.example.com/spg/v2');
+    expect(html).not.toContain('gallery/assets/');
+    for (const asset of localAssets) {
+      expect(html).toContain(`"https://cdn.example.com/spg/v2/assets/${asset}"`);
+      expect(existsSync(path.join(galleryDir, 'gallery', 'assets', asset))).toBe(true);
+    }
+
+    const invalid = runSourceCli(['build', '--no-thumbnails', '--assets-base-url', '/shared'], {
+      cwd: galleryDir,
+      expectedStatus: 1,
+    });
+    expect(`${invalid.stdout}\n${invalid.stderr}`).toContain('must be an absolute http:// or https:// URL');
+  });
+
   test('uses current working directory defaults and short aliases across init, thumbnails, build, and clean', () => {
     const galleryDir = makeTempDir('cwd-defaults');
     copySingleFixture(galleryDir);
@@ -448,6 +503,42 @@ describe('CLI e2e user workflows', () => {
     expect(existsSync(path.join(galleryDir, 'gallery', 'images', prunedImage!.thumbnail!.pathRetina))).toBe(false);
   });
 
+  test('build --section adds newly scanned files to the selected section', () => {
+    const galleryDir = makeTempDir('scan-section');
+    copySingleFixture(galleryDir);
+
+    runSourceCli(['init', '--photos', galleryDir, '--default']);
+    const galleryJsonPath = path.join(galleryDir, 'gallery', 'gallery.json');
+    const initialData = readGalleryData(galleryDir);
+    const [first, second, third] = initialData.sections[0].images;
+    initialData.sections = [
+      { title: 'Arrival', images: [first] },
+      { title: 'City', images: [second, third] },
+    ];
+    writeFileSync(galleryJsonPath, JSON.stringify(initialData, null, 2));
+
+    copyFileSync(path.join(galleryDir, 'img_1.jpg'), path.join(galleryDir, 'img_0.jpg'));
+    const missing = runSourceCli(['build', '--gallery', galleryDir, '--section', 'Departure', '--no-thumbnails'], {
+      expectedStatus: 1,
+    });
+    expect(`${missing.stdout}\n${missing.stderr}`).toContain(
+      'No section titled "Departure" in gallery.json. Available sections: 1 ("Arrival"), 2 ("City")',
+    );
+    expect(readFileSync(galleryJsonPath, 'utf8')).toBe(JSON.stringify(initialData, null, 2));
+
+    runSourceCli(['build', '--gallery', galleryDir, '--theme', modernThemePath, '--section', 'arrival']);
+
+    const galleryData = readGalleryData(galleryDir);
+    expect(galleryData.sections.map((item) => [item.title, item.images.map((image) => image.filename)])).toEqual([
+      ['Arrival', ['img_1.jpg', 'img_0.jpg']],
+      ['City', ['img_2.jpg', 'img_3.jpg']],
+    ]);
+    expect(readHtml(galleryDir)).toContain('data-image-id="img_0.jpg"');
+
+    const noScan = runSourceCli(['build', '--gallery', galleryDir, '--no-scan', '--section', '1'], { expectedStatus: 1 });
+    expect(`${noScan.stdout}\n${noScan.stderr}`).toContain('Remove --no-scan to use it');
+  });
+
   test('persists thumbnail configuration passed through the real CLI', () => {
     const galleryDir = makeTempDir('thumbnail-config');
     copySingleFixture(galleryDir);
@@ -553,9 +644,11 @@ describe('CLI help, telemetry, and validation', () => {
     const buildHelp = runSourceCli(['build', '--help']).stdout;
     expect(buildHelp).toContain('--base-url');
     expect(buildHelp).toContain('--thumbs-base-url');
+    expect(buildHelp).toContain('--assets-base-url');
     expect(buildHelp).toContain('--no-thumbnails');
     expect(buildHelp).toContain('--no-scan');
     expect(buildHelp).toContain('--prune');
+    expect(buildHelp).toContain('--section <title|number>');
   });
 
   test('rejects invalid thumbnail and telemetry option values', () => {
