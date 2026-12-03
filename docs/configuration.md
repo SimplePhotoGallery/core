@@ -312,18 +312,18 @@ Sub-galleries are generated automatically when you initialize the gallery in the
 
 When displaying photos and videos in full screen, you can show captions at the bottom. The captions are automatically extracted from the EXIF data of the photos if you used a tool to add them. If not, you can add them manually in the `gallery.json` file using the `alt` attribute of each image or video.
 
-### Sidecar captions
+### Markdown captions
 
-If you prefer to keep captions out of your photos' EXIF data and out of a long `gallery.json`, you can write them in Markdown files next to the photos. This is off by default. Turn it on by setting `sidecarCaptions` in `gallery.json`, or by passing `--sidecar-captions` to [`spg init`](./commands/init.md):
+If you prefer to keep captions out of your photos' EXIF data and out of a long `gallery.json`, you can write each caption in a Markdown file next to its photo or video. This is off by default. Turn it on by setting `markdownCaptions` in `gallery.json`, or by passing `--markdown-captions` to [`spg init`](./commands/init.md):
 
 ```json
 {
   "title": "My Gallery",
-  "sidecarCaptions": true
+  "markdownCaptions": true
 }
 ```
 
-For each photo or video, the CLI looks for a sidecar in the folder that holds the original files (the gallery folder, or `mediaBasePath` when it is set):
+For each photo or video, the CLI looks for a Markdown caption file in the folder that holds the original files (the gallery folder, or `mediaBasePath` when it is set):
 
 1. `<filename>.md`, for example `IMG_0042.jpg.md`
 2. `<name without extension>.md`, for example `IMG_0042.md`
@@ -344,13 +344,13 @@ caption: Sunset over **Lake Kawaguchi**
 ---
 ```
 
-Captions from sidecars are applied every time thumbnails are generated (`spg thumbnails` or `spg build`, also with `--no-thumbnails`), including for photos whose thumbnails are already up to date. When `sidecarCaptions` is on, the caption sources take this priority:
+Markdown captions are applied every time thumbnails are generated (`spg thumbnails` or `spg build`, also with `--no-thumbnails`), including for photos whose thumbnails are already up to date. When `markdownCaptions` is on, the caption sources take this priority:
 
-1. The sidecar file
+1. The Markdown caption file
 2. The `alt` value already in `gallery.json`, including captions you edited by hand
 3. The EXIF caption of the photo, which is read when a photo is first processed or when the photo file changes
 
-Media without a sidecar keep their current behaviour. Empty sidecars are ignored. If you delete a sidecar, the last caption stays in `gallery.json`; edit or remove it there. Sidecars larger than 64 KB, and sidecars that resolve to a location outside the media folder (for example through a symbolic link), are ignored.
+Media without a caption file keep their current behaviour. Empty caption files are ignored. If you delete a caption file, the last caption stays in `gallery.json`; edit or remove it there. Caption files larger than 64 KB, and caption files that resolve to a location outside the media folder (for example through a symbolic link), are ignored.
 
 ## Markdown formatting
 

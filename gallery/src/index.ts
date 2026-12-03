@@ -162,7 +162,7 @@ program
   .option('-d, --default', 'Use default gallery settings instead of asking the user', false)
   .option('-f, --force', 'Force override existing galleries without asking', false)
   .option('--cta-banner', 'Add a Simple Photo Gallery call-to-action banner to the end of the gallery', false)
-  .option('--sidecar-captions', 'Read captions from Markdown sidecar files (photo.jpg.md) next to the media', false)
+  .option('--markdown-captions', 'Read captions from Markdown files (photo.jpg.md) next to the media', false)
   .option('--theme <package|path>', 'Theme package name or local path to store in gallery.json')
   .option('--thumbnail-size <pixels>', 'Thumbnail size in pixels to store in gallery.json', Number.parseInt)
   .option('--thumbnail-edge <mode>', 'How thumbnail size is applied: auto, width, or height')

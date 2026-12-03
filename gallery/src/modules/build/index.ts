@@ -18,8 +18,8 @@ import {
 import { prepareWebVideos } from './web-videos';
 
 import { buildCliThumbnailConfig, findGalleries } from '../../utils';
+import { applyMarkdownCaptions } from '../../utils/captions';
 import { parseGalleryJson, writeGalleryJsonAtomic } from '../../utils/gallery';
-import { applySidecarCaptions } from '../../utils/sidecars';
 import { scanDirectory } from '../init';
 import { processGalleryThumbnails } from '../thumbnails';
 
@@ -342,11 +342,11 @@ async function buildGallery(
     dirty ||= scanResult.dirty;
   }
 
-  // Thumbnail processing applies sidecar captions. Apply them here when it is skipped.
+  // Thumbnail processing applies Markdown captions. Apply them here when it is skipped.
   if (
     !shouldCreateThumbnails &&
-    galleryData.sidecarCaptions &&
-    applySidecarCaptions(galleryData, galleryData.mediaBasePath ?? galleryDir, ui) > 0
+    galleryData.markdownCaptions &&
+    applyMarkdownCaptions(galleryData, galleryData.mediaBasePath ?? galleryDir, ui) > 0
   ) {
     markDirty();
   }

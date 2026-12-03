@@ -17,8 +17,8 @@ export interface ScanOptions {
   force: boolean;
   /** Whether to add a Simple Photo Gallery call-to-action banner */
   ctaBanner?: boolean;
-  /** Whether to read captions from Markdown sidecar files */
-  sidecarCaptions?: boolean;
+  /** Whether to read captions from Markdown caption files */
+  markdownCaptions?: boolean;
   /** Theme package name or local path to store in gallery.json */
   theme?: string;
   /** Thumbnail size in pixels to store in gallery.json */

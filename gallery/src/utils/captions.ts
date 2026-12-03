@@ -4,11 +4,11 @@ import path from 'node:path';
 import type { GalleryData } from '@simple-photo-gallery/common';
 import type { ConsolaInstance } from 'consola';
 
-/** Sidecar files larger than this are ignored to keep gallery.json and the HTML small */
-export const SIDECAR_MAX_BYTES = 64 * 1024;
+/** Caption files larger than this are ignored to keep gallery.json and the HTML small */
+export const CAPTION_FILE_MAX_BYTES = 64 * 1024;
 
-/** File extension of caption sidecar files */
-export const SIDECAR_EXTENSION = '.md';
+/** File extension of Markdown caption files */
+export const CAPTION_FILE_EXTENSION = '.md';
 
 /** Frontmatter keys that can hold the caption instead of the Markdown body */
 const CAPTION_FRONTMATTER_KEYS = new Set(['caption', 'alt']);
@@ -32,16 +32,19 @@ function isInsideDirectory(directory: string, filePath: string): boolean {
 }
 
 /**
- * Returns the candidate sidecar paths for a media file, most specific first.
+ * Returns the candidate caption file paths for a media file, most specific first.
  * Candidates that would point outside the media directory are dropped.
  * @param mediaDir - Directory containing the original media files
  * @param filename - Media filename as stored in gallery.json
  * @returns Candidate paths: `<filename>.md` and `<basename>.md`
  */
-export function getSidecarCandidates(mediaDir: string, filename: string): string[] {
+export function getCaptionFileCandidates(mediaDir: string, filename: string): string[] {
   const resolvedMediaDir = path.resolve(mediaDir);
   const parsed = path.parse(filename);
-  const candidates = [`${filename}${SIDECAR_EXTENSION}`, path.join(parsed.dir, `${parsed.name}${SIDECAR_EXTENSION}`)];
+  const candidates = [
+    `${filename}${CAPTION_FILE_EXTENSION}`,
+    path.join(parsed.dir, `${parsed.name}${CAPTION_FILE_EXTENSION}`),
+  ];
 
   return candidates
     .map((candidate) => path.resolve(resolvedMediaDir, candidate))
@@ -52,13 +55,13 @@ export function getSidecarCandidates(mediaDir: string, filename: string): string
 }
 
 /**
- * Finds the sidecar file for a media file. `<filename>.md` wins over `<basename>.md`.
+ * Finds the Markdown caption file for a media file. `<filename>.md` wins over `<basename>.md`.
  * @param mediaDir - Directory containing the original media files
  * @param filename - Media filename as stored in gallery.json
- * @returns Path to the sidecar file, or undefined when there is none
+ * @returns Path to the caption file, or undefined when there is none
  */
-export function findSidecarPath(mediaDir: string, filename: string): string | undefined {
-  for (const candidate of getSidecarCandidates(mediaDir, filename)) {
+export function findCaptionFilePath(mediaDir: string, filename: string): string | undefined {
+  for (const candidate of getCaptionFileCandidates(mediaDir, filename)) {
     let stats: fs.Stats;
     try {
       stats = fs.statSync(candidate);
@@ -89,17 +92,17 @@ function unquote(value: string): string {
 }
 
 /**
- * Extracts the caption from the contents of a sidecar file.
+ * Extracts the caption from the contents of a caption file.
  *
  * The Markdown body is the caption. An optional leading `---` frontmatter block is removed. Its
  * single-line `caption` or `alt` key takes precedence over the body; other keys are ignored.
  *
  * @param content - Raw file contents
- * @param sidecarPath - Path of the sidecar, used in log messages
+ * @param captionFilePath - Path of the caption file, used in log messages
  * @param ui - ConsolaInstance for logging
- * @returns The caption, or undefined when the sidecar has no caption text
+ * @returns The caption, or undefined when the caption file has no caption text
  */
-export function parseSidecarContent(content: string, sidecarPath: string, ui: ConsolaInstance): string | undefined {
+export function parseCaptionFileContent(content: string, captionFilePath: string, ui: ConsolaInstance): string | undefined {
   let body = content.replace(/^\uFEFF/, '').replaceAll(/\r\n?/g, '\n');
   let frontmatterCaption: string | undefined;
 
@@ -115,7 +118,7 @@ export function parseSidecarContent(content: string, sidecarPath: string, ui: Co
         const value = unquote(match[2].trim()).trim();
         if (value) frontmatterCaption = value;
       } else {
-        ui.warn(`Ignoring unsupported frontmatter line in ${sidecarPath}: ${line.trim()}`);
+        ui.warn(`Ignoring unsupported frontmatter line in ${captionFilePath}: ${line.trim()}`);
       }
     }
   }
@@ -125,69 +128,69 @@ export function parseSidecarContent(content: string, sidecarPath: string, ui: Co
 }
 
 /**
- * Reads the caption from a sidecar file.
- * @param sidecarPath - Path to the sidecar file
+ * Reads the caption from a caption file.
+ * @param captionFilePath - Path to the caption file
  * @param ui - ConsolaInstance for logging
  * @returns The caption, or undefined when the file is empty, too large or unreadable
  */
-export function readSidecarCaption(sidecarPath: string, ui: ConsolaInstance): string | undefined {
+export function readCaptionFile(captionFilePath: string, ui: ConsolaInstance): string | undefined {
   try {
-    const { size } = fs.statSync(sidecarPath);
-    if (size > SIDECAR_MAX_BYTES) {
-      ui.warn(`Ignoring sidecar ${sidecarPath}: larger than ${SIDECAR_MAX_BYTES / 1024} KB`);
+    const { size } = fs.statSync(captionFilePath);
+    if (size > CAPTION_FILE_MAX_BYTES) {
+      ui.warn(`Ignoring caption file ${captionFilePath}: larger than ${CAPTION_FILE_MAX_BYTES / 1024} KB`);
       return undefined;
     }
 
-    return parseSidecarContent(fs.readFileSync(sidecarPath, 'utf8'), sidecarPath, ui);
+    return parseCaptionFileContent(fs.readFileSync(captionFilePath, 'utf8'), captionFilePath, ui);
   } catch (error) {
-    ui.warn(`Could not read sidecar ${sidecarPath}`);
+    ui.warn(`Could not read caption file ${captionFilePath}`);
     ui.debug(error);
     return undefined;
   }
 }
 
 /**
- * Applies captions from Markdown sidecar files to the media in a gallery.
+ * Applies captions from Markdown caption files to the media in a gallery.
  *
- * A sidecar caption replaces the `alt` stored in gallery.json, including one extracted from EXIF.
- * Media without a sidecar, or with an empty sidecar, keep their current caption.
+ * A Markdown caption replaces the `alt` stored in gallery.json, including one extracted from EXIF.
+ * Media without a caption file, or with an empty one, keep their current caption.
  *
  * @param galleryData - Gallery data to update in place
  * @param mediaDir - Directory containing the original media files
  * @param ui - ConsolaInstance for logging
  * @returns Number of media files whose caption changed
  */
-export function applySidecarCaptions(galleryData: GalleryData, mediaDir: string, ui: ConsolaInstance): number {
+export function applyMarkdownCaptions(galleryData: GalleryData, mediaDir: string, ui: ConsolaInstance): number {
   const mediaFiles = galleryData.sections.flatMap((section) => section.images);
-  const sidecarUsers = new Map<string, string[]>();
+  const captionFileUsers = new Map<string, string[]>();
   let updated = 0;
 
   for (const mediaFile of mediaFiles) {
-    const sidecarPath = findSidecarPath(mediaDir, mediaFile.filename);
-    if (!sidecarPath) continue;
+    const captionFilePath = findCaptionFilePath(mediaDir, mediaFile.filename);
+    if (!captionFilePath) continue;
 
-    sidecarUsers.set(sidecarPath, [...(sidecarUsers.get(sidecarPath) ?? []), mediaFile.filename]);
+    captionFileUsers.set(captionFilePath, [...(captionFileUsers.get(captionFilePath) ?? []), mediaFile.filename]);
 
-    const caption = readSidecarCaption(sidecarPath, ui);
+    const caption = readCaptionFile(captionFilePath, ui);
     if (caption !== undefined && caption !== mediaFile.alt) {
       mediaFile.alt = caption;
       updated += 1;
-      ui.debug(`  Caption for ${mediaFile.filename} updated from ${path.basename(sidecarPath)}`);
+      ui.debug(`  Caption for ${mediaFile.filename} updated from ${path.basename(captionFilePath)}`);
     }
   }
 
-  for (const [sidecarPath, filenames] of sidecarUsers) {
+  for (const [captionFilePath, filenames] of captionFileUsers) {
     if (filenames.length > 1) {
       ui.warn(
-        `Sidecar ${path.basename(sidecarPath)} is used for ${filenames.length} media files (${filenames.join(
+        `Caption file ${path.basename(captionFilePath)} is used for ${filenames.length} media files (${filenames.join(
           ', ',
-        )}). Name it after the full filename, e.g. ${filenames[0]}${SIDECAR_EXTENSION}, to target one file.`,
+        )}). Name it after the full filename, e.g. ${filenames[0]}${CAPTION_FILE_EXTENSION}, to target one file.`,
       );
     }
   }
 
   if (updated > 0) {
-    ui.info(`Updated ${updated} ${updated === 1 ? 'caption' : 'captions'} from sidecar files`);
+    ui.info(`Updated ${updated} ${updated === 1 ? 'caption' : 'captions'} from Markdown caption files`);
   }
 
   return updated;
