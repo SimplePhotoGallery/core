@@ -138,7 +138,7 @@ See the [Architecture Documentation](./docs/architecture.md) for details on how 
 
 ## Detailed Documentation
 
-For advanced usage, customization, and deployment options, see the comprehensive [documentation](./docs/README.md):
+For advanced usage, customization, and deployment options, read the [documentation on simple.photo](https://simple.photo/docs/). The same pages are kept as Markdown in the [docs folder](./docs/README.md) of this repository:
 
 - **[Commands Reference](./docs/commands/README.md)** - Detailed guide for all CLI commands
   - [`init`](./docs/commands/init.md) - Initialize new galleries
