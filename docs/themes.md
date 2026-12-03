@@ -136,7 +136,8 @@ export default defineConfig({
   outDir: outputDir + "/_build",
   build: {
     assets: "assets",
-    assetsPrefix: "gallery",
+    // Shared asset location from assetsBaseUrl in gallery.json (set by the CLI), or the gallery folder
+    assetsPrefix: process.env.GALLERY_ASSETS_BASE_URL || "gallery",
   },
   integrations: [relativeLinks()],
   vite: {
@@ -337,6 +338,7 @@ interface GalleryData {
   mediaBasePath?: string;
   mediaBaseUrl?: string;
   thumbsBaseUrl?: string;
+  assetsBaseUrl?: string; // Passed to the theme build as GALLERY_ASSETS_BASE_URL
   url?: string;
   analyticsScript?: string;
   ctaBanner?: boolean;
