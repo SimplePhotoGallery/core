@@ -1,0 +1,34 @@
+{
+  "title": "My Gallery",
+  "description": "Photos published with Simple Photo Gallery and GitHub Pages.",
+  "headerImage": "sample-01.webp",
+  "metadata": {},
+  "sections": [
+    {
+      "images": [
+        {
+          "type": "image",
+          "filename": "sample-01.webp",
+          "width": 0,
+          "height": 0
+        },
+        {
+          "type": "image",
+          "filename": "sample-02.webp",
+          "width": 0,
+          "height": 0
+        },
+        {
+          "type": "image",
+          "filename": "sample-03.webp",
+          "width": 0,
+          "height": 0
+        }
+      ]
+    }
+  ],
+  "subGalleries": {
+    "title": "Sub Galleries",
+    "galleries": []
+  }
+}

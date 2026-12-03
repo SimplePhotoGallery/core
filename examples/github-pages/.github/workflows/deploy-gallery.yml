@@ -1,0 +1,138 @@
+# Builds the photo gallery with Simple Photo Gallery and publishes it on GitHub Pages.
+# Add, replace or delete photos in the photos/ folder, push to main, and the site updates.
+# See README.md for setup steps and options.
+name: Deploy gallery to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'photos/**'
+      - '.github/workflows/deploy-gallery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Allow one deployment at a time. Queued runs wait instead of cancelling a deployment in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Folder that contains the photos. The gallery configuration lives in <PHOTOS_DIR>/gallery/gallery.json.
+  PHOTOS_DIR: photos
+  # Simple Photo Gallery CLI. The major version is pinned so updates never change the gallery format unexpectedly.
+  SPG: npx --yes simple-photo-gallery@2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Install FFmpeg when the gallery has videos
+        run: |
+          if find "$PHOTOS_DIR" -type f -not -path '*/gallery/*' \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.m4v' \
+            -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.avi' -o -iname '*.wmv' -o -iname '*.flv' -o -iname '*.3gp' \) \
+            | grep -q .; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends ffmpeg
+          fi
+
+      - name: Create gallery.json if it is missing
+        run: |
+          if [ ! -f "$PHOTOS_DIR/gallery/gallery.json" ]; then
+            $SPG init --photos "$PHOTOS_DIR" --default
+          fi
+
+      - name: Set the gallery URL
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          # Fills in "url" (used for the social media card and canonical links) unless gallery.json already sets one.
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const file = process.env.PHOTOS_DIR + "/gallery/gallery.json";
+            const gallery = JSON.parse(fs.readFileSync(file, "utf8"));
+            const baseUrl = process.env.PAGES_BASE_URL;
+            if (!gallery.url && baseUrl) {
+              gallery.url = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+              fs.writeFileSync(file, JSON.stringify(gallery, null, 2) + "\n");
+              console.log("Gallery URL set to " + gallery.url);
+            }
+          '
+
+      - name: Build gallery
+        # Scans for new photos, removes entries for deleted photos, creates thumbnails and builds the HTML.
+        run: $SPG build --gallery "$PHOTOS_DIR" --yes --prune
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ env.PHOTOS_DIR }}
+
+      - name: Keep the updated gallery.json
+        if: vars.SPG_COMMIT_GALLERY_JSON == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-json
+          path: ${{ env.PHOTOS_DIR }}/gallery/gallery.json
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Optional: commit gallery.json back so newly found photos, sizes and captions appear in the repository.
+  # Enable it with the repository variable SPG_COMMIT_GALLERY_JSON=true (Settings > Secrets and variables > Actions).
+  commit-gallery-json:
+    if: vars.SPG_COMMIT_GALLERY_JSON == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download the updated gallery.json
+        uses: actions/download-artifact@v8
+        with:
+          name: gallery-json
+          path: ${{ env.PHOTOS_DIR }}/gallery
+
+      - name: Commit gallery.json
+        run: |
+          if git diff --quiet -- "$PHOTOS_DIR/gallery/gallery.json"; then
+            echo "gallery.json is unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PHOTOS_DIR/gallery/gallery.json"
+          # Pushes made with the workflow token do not start new workflow runs, and [skip ci] makes that explicit.
+          git commit --message "Update gallery.json [skip ci]"
+          git push

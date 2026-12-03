@@ -12,7 +12,7 @@ The goal of Simple Photo Gallery is to provide an easy way to create galleries t
 This is the simplest way to deploy a gallery and is the default option when you run the [`init`](./commands/init.md) and [`build`](./commands/build.md) commands. Simple Photo Gallery will create all necessary files for the gallery site directly in the same folder as your photos, so you can simply upload the entire folder to any static page hosting provider. Some good options are:
 
 - [Cloudflare Pages](https://pages.cloudflare.com/)
-- [GitHub Pages](https://pages.github.com/)
+- [GitHub Pages](https://pages.github.com/) - the [GitHub Pages template](../examples/github-pages/README.md) contains a workflow that rebuilds and publishes the gallery whenever you push new photos
 - [Vercel](https://vercel.com/)
 - [Netlify](https://www.netlify.com/)
 
