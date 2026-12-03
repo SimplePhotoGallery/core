@@ -64,7 +64,87 @@ The `sections` array can be used to define the sections of the gallery. Each sec
 - `description` - The description of the section (optional)
 - `images` - An array of images to display in the section
 
-You will usually initialize the gallery with the `init` command to scan all the photos and then split them into sections manually in the `gallery.json` file.
+Photos and videos are shown in the order of the `images` array, and sections in the order of the `sections` array. Each section lists its files explicitly. There is no syntax for ranges such as "from `IMG_150.jpg` to `IMG_250.jpg`".
+
+### Example
+
+A trip gallery with three sections. Only the first image of each section is shown; the `width`, `height` and `thumbnail` values are filled in by the CLI.
+
+```json
+{
+  "title": "Japan 2025",
+  "description": "Two weeks from Tokyo to Kyoto.",
+  "sections": [
+    {
+      "images": [{ "type": "image", "filename": "00-intro.jpg", "width": 4000, "height": 3000 }]
+    },
+    {
+      "title": "Tokyo",
+      "description": "Neon nights and quiet *shrines*.",
+      "images": [{ "type": "image", "filename": "tokyo-001.jpg", "width": 4000, "height": 3000 }]
+    },
+    {
+      "title": "Kyoto",
+      "images": [{ "type": "image", "filename": "kyoto-001.jpg", "width": 3000, "height": 4000 }]
+    }
+  ]
+}
+```
+
+A section without a `title` is shown without a heading, which is useful for an introduction. Section descriptions support [Markdown](#markdown-formatting).
+
+### Splitting existing photos into sections
+
+If all photos are already in the folder, run `init` once and then split the single generated section in `gallery.json`:
+
+1. Name or sort the files so that each section's photos are next to each other, for example with a prefix such as `tokyo-` and `kyoto-`. `init` lists the files sorted by name, with numbers in natural order (`IMG_2` before `IMG_10`).
+2. Run `spg init` and open `gallery/gallery.json`.
+3. Where a new section should start, close the current `images` array and section object and open a new one:
+
+   ```json
+       { "type": "image", "filename": "tokyo-042.jpg", "width": 4000, "height": 3000 }
+     ]
+   },
+   {
+     "title": "Kyoto",
+     "images": [
+       { "type": "image", "filename": "kyoto-001.jpg", "width": 4000, "height": 3000 }
+   ```
+
+4. Add a `title` and optional `description` to each section and run `spg build`.
+
+You can move entries between sections, or reorder them, at any time. The next build keeps your order.
+
+### Adding photos to a section
+
+Do not run `init` again to add photos to an existing gallery: it creates a new `gallery.json` with a single section, and it only does so after you confirm or pass `--force`. Copy the new files into the photos folder and run `spg build` instead. The build scans the folder and adds files that are not in `gallery.json` yet. It does not change existing sections, their titles and descriptions, or their order.
+
+New files are added to the end of the **last** section. To add them to a different section, use the [`--section` option](./commands/build.md#adding-new-photos-to-a-section) with the section title or its number (starting at 1):
+
+```bash
+spg build --section "Tokyo"
+spg build --section 2
+```
+
+You can build a gallery section by section this way:
+
+1. Copy the first batch of photos into the folder, run `spg init`, and give the generated section a `title` in `gallery.json`.
+2. Add the next section to the end of the `sections` array, with no files yet:
+
+   ```json
+   { "title": "Kyoto", "images": [] }
+   ```
+
+3. Copy that section's photos into the folder and run `spg build`. Because the new section is the last one, the files are added to it. Use `spg build --section "Kyoto"` instead if the section is not the last one.
+4. Repeat for every section.
+
+The section must already exist in `gallery.json`. If the title does not match any section, or matches several, the build stops with an error listing the sections and leaves `gallery.json` unchanged.
+
+To remove photos, delete the files and run `spg build --prune`, which removes their entries from all sections.
+
+### Sections or sub-galleries
+
+Sections split one gallery page. To give each group its own page, put each group in a subfolder and run `spg init --recursive`. The CLI then creates a gallery for every folder and links them as [sub-galleries](#sub-galleries).
 
 ## Media files
 
@@ -291,6 +371,42 @@ Markdown formatting is available in:
 - **Headings** in Markdown are automatically converted to paragraphs to maintain consistent styling
 - **Images** and **tables** are not supported for security and layout consistency
 - **HTML tags** are stripped for security
+
+## Custom CSS
+
+You can restyle any part of the gallery with your own stylesheet. Set `stylesheetUrl` in `gallery.json` to the URL of a CSS file:
+
+```json
+{
+  "title": "My Gallery",
+  "stylesheetUrl": "custom.css"
+}
+```
+
+The stylesheet is loaded after the theme styles, so your rules override theme rules of the same [specificity](https://developer.mozilla.org/en-US/docs/Web/CSS/Specificity). Use your browser's developer tools to find the elements you want to change.
+
+Theme rules are scoped to their components: a rule written for `.hero__title` is published as `.hero__title[data-astro-cid-…]`, which counts as two class-level selectors. A selector with a single class, such as `.hero__title`, therefore does not override it. Combine at least two classes, or a class and an attribute, for example:
+
+```css
+/* custom.css */
+.hero .hero__title {
+  font-family: Georgia, serif;
+  letter-spacing: 0.05em;
+}
+
+.gallery-section .gallery-section__header-title {
+  color: #7c2d12;
+}
+```
+
+`stylesheetUrl` can be:
+
+- A path relative to the gallery page (`index.html`), for example `custom.css` or `styles/custom.css`. Keep the file next to `index.html` (in the photos folder, or in the gallery folder if you used `init --gallery`) and deploy it with the gallery. Do not put it inside the generated `gallery/` subfolder, because [`spg clean`](./commands/clean.md) removes everything there except `gallery.json`.
+- A full URL, for example `https://cdn.example.com/galleries/custom.css`, to share one stylesheet between several galleries.
+
+Paths that start with `/` are rewritten to be relative to the gallery page, like all other links in the generated HTML. Use a full URL if the stylesheet lives at the root of a different site.
+
+The rules apply to the theme's HTML, so class names can change between theme versions. Check your stylesheet after you upgrade the theme. To build a new layout or new components, [create a custom theme](./themes.md) instead.
 
 ## Thumbnail Configuration
 
