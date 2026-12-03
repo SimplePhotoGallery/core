@@ -39,6 +39,7 @@ function resolveImage(image: MediaFile, mediaBaseUrl?: string, thumbsBaseUrl?: s
     thumbnailPath,
     thumbnailSrcSet,
     srcset: image.srcset,
+    videoSources: image.type === 'video' && image.videoSources?.length ? image.videoSources : undefined,
     thumbnailWidth: image.thumbnail?.width,
     thumbnailHeight: image.thumbnail?.height,
     blurHash: image.thumbnail?.blurHash,

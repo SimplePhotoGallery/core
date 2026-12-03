@@ -1,3 +1,5 @@
+import type { MediaFile } from '../../gallery';
+
 export interface Slide {
   content: Content;
   height: number;
@@ -23,7 +25,7 @@ export interface SlideData {
   type?: string;
   msrc?: string;
   videoSrc?: string;
-  videoSources?: Array<{ src: string; type: string }>;
+  videoSources?: MediaFile['videoSources'];
 }
 
 /** Options for the PhotoSwipe video plugin */

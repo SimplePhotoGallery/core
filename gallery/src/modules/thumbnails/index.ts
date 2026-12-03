@@ -289,6 +289,10 @@ async function processMediaFile(
       }
     }
 
+    if (mediaFile.videoSources) {
+      updatedMediaFile.videoSources = mediaFile.videoSources;
+    }
+
     if (mediaFile.url) {
       updatedMediaFile.url = mediaFile.url;
     }
