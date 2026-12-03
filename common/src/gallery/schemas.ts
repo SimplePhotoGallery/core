@@ -151,6 +151,7 @@ export const GalleryDataSchema = z.looseObject({
   customStyles: z.record(z.string(), z.string()).optional(),
   sections: z.array(GallerySectionSchema),
   subGalleries: z.looseObject({ title: z.string(), galleries: z.array(SubGallerySchema) }),
+  backToTop: z.boolean().optional(),
 });
 
 /**

@@ -95,6 +95,17 @@ const applyHeroHeight = (params: URLSearchParams): void => {
 };
 
 /**
+ * Hides the back-to-top link when the 'backToTop' query parameter is 'false' or '0'.
+ */
+const applyBackToTopVisibility = (params: URLSearchParams): void => {
+  const link = document.querySelector<HTMLElement>('[data-spg-back-to-top]');
+  if (!link) return;
+
+  const backToTop = params.get('backToTop');
+  link.style.display = backToTop === 'false' || backToTop === '0' ? 'none' : '';
+};
+
+/**
  * Main function that applies all query parameter configurations to the page.
  * Reads URL search params and applies header visibility, background, typography, and section colors.
  */
@@ -106,4 +117,5 @@ export const applyQueryParams = (): void => {
   applyTypographyColors(params);
   applySectionBackgroundColors(params);
   applyHeroHeight(params);
+  applyBackToTopVisibility(params);
 };
