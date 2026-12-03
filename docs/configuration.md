@@ -601,3 +601,18 @@ You can add custom analytics scripts (such as Google Analytics, Plausible, or ot
 ```
 
 > **Security Note:** The `analyticsScript` field accepts arbitrary HTML and JavaScript that will be embedded directly into your gallery. Only add scripts from trusted sources and never include user-provided content in this field. This field is intended to be edited by the gallery owner, not by end users.
+
+## Back-to-top link
+
+Galleries built with the modern theme show a small back-to-top link in the bottom-right corner once the visitor has scrolled down. It is on by default. The link moves both the scroll position and keyboard focus back to the top of the page, uses smooth scrolling only when the visitor has not asked for reduced motion, and its label follows the gallery's interface language. Without JavaScript it is a plain link to the top of the page that stays visible.
+
+To remove it, set `backToTop` to `false` in `gallery.json` and rebuild the gallery:
+
+```json
+{
+  "title": "My Gallery",
+  "backToTop": false
+}
+```
+
+When embedding, you can also hide it for a single page view with the `?backToTop=false` [query parameter](./embedding.md#backtotop).

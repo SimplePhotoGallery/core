@@ -1,0 +1,134 @@
+---
+// Back-to-top link. It is a plain fragment link to the #top target in MainLayout, so it also works without JavaScript.
+---
+
+<a href="#top" class="back-to-top" data-spg-back-to-top data-spg-ui-chrome>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false">
+    <path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path>
+  </svg>
+  <span class="back-to-top__label" data-spg-ui="Back to top">Back to top</span>
+</a>
+
+<script>
+  function initBackToTop(): void {
+    const link = document.querySelector<HTMLAnchorElement>('[data-spg-back-to-top]');
+    const target = document.querySelector<HTMLElement>('#top');
+    if (!link || !target) return;
+
+    // With JavaScript the link stays hidden (and out of the tab order) until the visitor has scrolled down.
+    link.dataset.enhanced = '';
+
+    let scheduled = false;
+    const update = (): void => {
+      scheduled = false;
+      const visible = globalThis.scrollY > globalThis.innerHeight * 0.75;
+      link.toggleAttribute('data-visible', visible);
+    };
+    const scheduleUpdate = (): void => {
+      if (scheduled) return;
+      scheduled = true;
+      globalThis.requestAnimationFrame(update);
+    };
+
+    globalThis.addEventListener('scroll', scheduleUpdate, { passive: true });
+    globalThis.addEventListener('resize', scheduleUpdate, { passive: true });
+    update();
+
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+
+      // Scroll without adding #top to the URL, which keeps the gallery's shareable URL clean.
+      event.preventDefault();
+      const reduceMotion = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      globalThis.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      // Move keyboard and screen reader focus to the top of the page as well.
+      target.focus({ preventScroll: true });
+    });
+  }
+
+  initBackToTop();
+</script>
+
+<style>
+  .back-to-top {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    /* Stays below the PhotoSwipe lightbox (z-index 100000), so it never covers an open photo. */
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background-color: rgba(17, 24, 39, 0.85);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    text-decoration: none;
+    transition:
+      opacity 0.2s ease,
+      visibility 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .back-to-top:hover {
+    background-color: rgba(17, 24, 39, 1);
+  }
+
+  .back-to-top:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+  }
+
+  /* `visibility: hidden` also removes the link from the tab order and accessibility tree while it is invisible. */
+  .back-to-top[data-enhanced]:not([data-visible]) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .back-to-top__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .back-to-top {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .back-to-top {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+    }
+  }
+
+  @media print {
+    .back-to-top {
+      display: none;
+    }
+  }
+</style>

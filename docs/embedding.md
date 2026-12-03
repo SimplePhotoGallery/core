@@ -110,6 +110,7 @@ https://your-gallery-url.com/?background=transparent&headerImage=false
 | `sectionBgColor`     | Color value               | Set background color for all sections                  |
 | `sectionBgColorEven` | Color value               | Set background color for even sections (2nd, 4th, ...) |
 | `sectionBgColorOdd`  | Color value               | Set background color for odd sections (1st, 3rd, ...)  |
+| `backToTop`          | `false`, `0`              | Hide the back-to-top link                              |
 
 ---
 
@@ -255,6 +256,26 @@ Sets the background color specifically for odd-numbered sections (1st, 3rd, 5th,
 ```
 ?sectionBgColorOdd=e0f2fe
 ?sectionBgColorOdd=rgba(224,242,254,0.9)
+```
+
+---
+
+### `backToTop`
+
+Controls the floating back-to-top link that appears after the visitor scrolls down. The link is on by default. If `"backToTop": false` is set in `gallery.json`, the link is not part of the page and this parameter has no effect. In an iframe that is sized to its content the page never scrolls, so the link stays hidden without any parameter. Use this parameter when the embedded gallery scrolls inside a fixed-height iframe and the host page already provides its own navigation.
+
+| Value       | Effect                              |
+| ----------- | ----------------------------------- |
+| `false`     | Hides the back-to-top link          |
+| `0`         | Hides the back-to-top link          |
+| _(omitted)_ | Shows the link after scrolling down |
+
+To remove the link from the generated HTML for every visitor, set `"backToTop": false` in `gallery.json` instead (see the [Configuration Guide](./configuration.md#back-to-top-link)).
+
+**Example:** Hide the back-to-top link
+
+```
+?backToTop=false
 ```
 
 ---
