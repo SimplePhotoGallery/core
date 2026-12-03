@@ -149,6 +149,7 @@ export const GalleryDataSchema = z.looseObject({
   analyticsScript: z.string().optional(),
   ctaBanner: z.boolean().optional(),
   customStyles: z.record(z.string(), z.string()).optional(),
+  stylesheetUrl: z.string().optional(),
   sections: z.array(GallerySectionSchema),
   subGalleries: z.looseObject({ title: z.string(), galleries: z.array(SubGallerySchema) }),
 });
