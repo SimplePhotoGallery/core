@@ -1,10 +1,10 @@
 # Simple Photo Gallery
 
-Create beautiful photo galleries from collections in just 30 seconds. No configuration required to get started—simply run two commands in your photos folder and create a static gallery website you can self-host.
+Simple Photo Gallery is a free, MIT-licensed command-line tool that turns a local folder of photos and videos into a static website. Run it on your computer, edit sections and captions in `gallery/gallery.json`, then upload the result to your own host. You can use the CLI without a Simple Photo account.
 
-This is a free, open-source tool that you can use to generate galleries and self-host them. If you don't want to use the command line or bother with self-hostting, please check out [simple.photo](https://simple.photo) for a hosted solution.
+For AI-assisted organization, ChatGPT integration and invite-only viewing, use the separate [Simple Photo hosted editor](https://simple.photo/ai-photo-organizer/). With the CLI, your host controls who can access the files.
 
-## Example Gallries
+## Example galleries
 
 <div align="center">
   <a href="https://simple.photo/haltakov/australia">
@@ -31,30 +31,20 @@ This is a free, open-source tool that you can use to generate galleries and self
 
 ## Quick Start
 
-To create a gallery you need to install he `simple-photo-gallery` package globally and then you can use the `spg` command:
-
-```bash
-npm install -g simple-photo-gallery@latest
-spg init
-spg build
-```
-
-Alternatively you can use `npx` to run the commands directly:
+Run these commands inside a folder containing only photos and videos you intend to share. For example, start with `melbourne.jpg`, `uluru.jpg` and `reef.jpg`.
 
 ```bash
 npx simple-photo-gallery@latest init
 npx simple-photo-gallery@latest build
 ```
 
-This will:
+1. During `init`, choose a title and cover. The CLI scans the folder and writes `gallery/gallery.json`.
+2. Run `build` to generate thumbnails and `index.html`. Preview the gallery and check that every file in the folder is safe to publish.
+3. Upload the whole folder to a static host. To update the gallery, edit the configuration or add photos and run the build again.
 
-1. Install the [simple-photo-gallery](https://www.npmjs.com/package/simple-photo-gallery) package from NPM (if you don't already have it)
-2. Prompt you for your gallery title, description, and header image
-3. Scan your photos and create a `gallery.json` file
-4. Generate optimized thumbnails
-5. Build a static HTML gallery that you can open in your browser and self-host
+If you prefer a global installation, run `npm install -g simple-photo-gallery@latest` once. You can then use `spg init` and `spg build`.
 
-To publish a gallery straight from a GitHub repository, create your own repository from the [GitHub Pages template](https://github.com/SimplePhotoGallery/github-pages-template). Push photos to it and a GitHub Actions workflow builds and deploys the site.
+For GitHub Pages, [create a repository from the gallery template](https://github.com/SimplePhotoGallery/github-pages-template). In **Settings → Pages**, choose **GitHub Actions** as the source. Push your pictures to `photos/` on `main`. The workflow builds and publishes the gallery.
 
 ## Installation Requirements
 
