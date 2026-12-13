@@ -1,14 +1,14 @@
 {
   "name": "simple-photo-gallery",
   "version": "2.5.0",
-  "description": "Simple Photo Gallery CLI",
+  "description": "Simple Photo Gallery is an open-source CLI that builds a self-hosted static gallery from a folder of photos and videos.",
   "license": "MIT",
   "author": "Vladimir Haltakov, Tomasz Rusin",
   "repository": {
     "type": "git",
     "url": "https://github.com/SimplePhotoGallery/core"
   },
-  "homepage": "https://simple.photo",
+  "homepage": "https://simple.photo/docs/",
   "engines": {
     "node": ">=22.23.5"
   },
