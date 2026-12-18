@@ -1,5 +1,7 @@
 # Simple Photo Gallery
 
+[![Listed on Open Source Alternative](https://opensourcealternative.dev/badges/listed.svg)](https://opensourcealternative.dev/)
+
 Simple Photo Gallery is a free, MIT-licensed command-line tool that turns a local folder of photos and videos into a static website. Run it on your computer, edit sections and captions in `gallery/gallery.json`, then upload the result to your own host. You can use the CLI without a Simple Photo account.
 
 For AI-assisted organization, ChatGPT integration and invite-only viewing, use the separate [Simple Photo hosted editor](https://simple.photo/ai-photo-organizer/). With the CLI, your host controls who can access the files.
