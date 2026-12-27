@@ -5,13 +5,20 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened]
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [22.23.5]
+        suite: [checks, gallery, cli-e2e]
 
     steps:
       - name: Checkout code
@@ -20,21 +27,49 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 22.23.5
           cache: "yarn"
           cache-dependency-path: "yarn.lock"
 
       - name: Enable Corepack
         run: corepack enable
 
-      - name: Install FFmpeg for video tests
+      - name: Check packages, common tests and translations
+        if: matrix.suite == 'checks'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          ffmpeg -version | head -n 1
+          yarn install --immutable
+          yarn ci:checks
 
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Install dependencies and video tools in parallel
+        if: matrix.suite != 'checks'
+        run: |
+          yarn install --immutable &
+          install_pid=$!
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+          wait "$install_pid"
 
-      - name: Run CI checks
-        run: yarn ci
+      # Keep Jest serial inside each runner. The CLI suite rebuilds common and
+      # writes to dist, so it needs a separate checkout from the other suites.
+      - name: Run gallery tests
+        if: matrix.suite == 'gallery'
+        run: |
+          yarn workspace @simple-photo-gallery/common build
+          yarn workspace simple-photo-gallery test --testPathIgnorePatterns='/node_modules/|/dist/|/tests/cli-e2e\.test\.ts$'
+
+      - name: Run CLI end-to-end tests
+        if: matrix.suite == 'cli-e2e'
+        run: yarn workspace simple-photo-gallery test --runTestsByPath tests/cli-e2e.test.ts
+
+  test:
+    name: test (22.23.5)
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every suite to pass
+        run: test "${{ needs.verify.result }}" = success
